@@ -42,7 +42,7 @@
                            en cada hoja, y cada párrafo es un renglón que no se parte */
                         .corr-frame { width: 100%; border-collapse: collapse; margin-top: -1px; table-layout: fixed; }
                         /* Las palabras muy largas se cortan para que el cuadro nunca se salga de la hoja */
-                        .corr-frame td, .corr-kv td { word-wrap: break-word; word-break: break-all; }
+                        .corr-frame td, .corr-kv td { word-wrap: break-word; }
                         .corr-frame thead { display: table-header-group !important; }
                         .corr-frame tfoot { display: table-footer-group !important; }
                         .corr-frame tr { page-break-inside: avoid; }

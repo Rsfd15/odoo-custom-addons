@@ -24,7 +24,7 @@
                         .corr-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
                         .corr-kv th, .corr-kv td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
                         .corr-kv th { width: 35%; background: #fbe5d6; text-align: left; font-size: 13px; }
-                        .corr-kv td { font-size: 15px; word-wrap: break-word; word-break: break-all; }
+                        .corr-kv td { font-size: 15px; word-wrap: break-word; }
                         .corr-kv tr { page-break-inside: avoid; }
                         .corr-band { background: #e36c0a; height: 16px; border: 1px solid #000; border-top: none; }
                         .corr-sec { background: #e36c0a; color: #fff; font-weight: bold; font-size: 13px; padding: 4px 6px; margin-top: 12px; }
@@ -32,7 +32,7 @@
                         .ent-eq { width: 100%; border-collapse: collapse; table-layout: fixed; }
                         .ent-eq thead { display: table-header-group !important; }
                         .ent-eq tr { page-break-inside: avoid; }
-                        .ent-eq th, .ent-eq td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; word-wrap: break-word; word-break: break-all; }
+                        .ent-eq th, .ent-eq td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; word-wrap: break-word; }
                         .ent-eq th { background: #fbe5d6; text-align: left; font-size: 12px; }
                         .ent-eq td { font-size: 12px; }
                         .ent-eq .ent-model { width: 25%; }
