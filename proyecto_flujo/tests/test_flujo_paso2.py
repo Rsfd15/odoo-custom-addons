@@ -151,3 +151,11 @@ class TestFlujoPaso2(TransactionCase):
         self.assertEqual(etiquetas["draft"], "Cotización")
         termino = self.t30.with_context(lang="es_419")
         self.assertEqual(termino.name, "30 días")
+
+    def test_textos_sobreviven_a_cargar_idioma(self):
+        """Si Odoo carga el español después de instalar el módulo, los textos se reaplican."""
+        self.env["res.lang"]._activate_lang("es_419")
+        menu = self.env.ref("sale.menu_sale_quotations")
+        menu.with_context(lang="es_419").write({"name": "Citas"})  # como lo deja la traducción
+        self.env["ir.module.module"]._load_module_terms(["sale"], ["es_419"], overwrite=True)
+        self.assertEqual(menu.with_context(lang="es_419").name, "Cotizaciones")
