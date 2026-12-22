@@ -1,28 +1,50 @@
-# Flujo de proyectos (paso 2: pedido → proyecto → subproyectos)
+# Flujo de proyectos
 
-Probado en Odoo 20.0 Community (instalación + 5 pruebas automáticas). En Enterprise se instala igual.
+Versión 20.0.1.1.0. Probado en Odoo 20.0 Community: instalación nueva, actualización desde la 1.0 y 8 pruebas automáticas. También se probó junto a gestion_servicios y prueba_bombas.
 
 ## Qué hace
-- **Condición de pago** en la cotización (50/50, contado, crédito 30, avances, contra entrega). Llena sola el anticipo que se cobra en el portal y el término de pago.
-- **Tipo de servicio**: instalación, mantenimiento preventivo, correctivo, solo entrega.
-- **Proyecto principal** en la cotización: si lo llenas, el proyecto que se cree al aceptar queda como **subproyecto** de ese.
-- **Sucursal**: es la "dirección de entrega" del pedido (ahora siempre visible, como "Sucursal / entrega"). Si el cliente es la empresa, Odoo ya no elige una sucursal sola.
-- Al confirmar (el cliente firma o paga en el portal), el proyecto se crea con tipo, condición, principal y sucursal, y **Administración recibe una actividad**: "Cliente aceptó: revisar anticipo" o "Cliente aceptó: asignar compra" si no hay anticipo.
-- En Proyectos: botón **Subproyectos**, búsqueda por **Empresa** (trae principal y subproyectos de todas sus sucursales), filtros por tipo y agrupar por empresa / sucursal / tipo / proyecto principal.
-- Reglas: un solo nivel (un subproyecto no puede tener subproyectos), misma empresa, y un proyecto no puede ser su propio principal.
+
+**En la cotización (Ventas):**
+
+- **Condición de pago**: 50/50, contado, crédito 30 días, por avances o contra entrega. Llena sola el anticipo que se cobra en el portal y el término de pago.
+- **Tipo de servicio**: instalación, mantenimiento preventivo, correctivo o solo entrega.
+- **Sucursal / entrega**: a qué sucursal del cliente va el trabajo. Si el cliente es la empresa, la sucursal se elige a mano.
+- **Proyecto principal**: si se llena, el proyecto nuevo queda como subproyecto de ese (por ejemplo, el mantenimiento de una sucursal).
+
+**Al aceptar la cotización** (el cliente firma o paga en el portal, o alguien da clic en Confirmar):
+
+- **Siempre se crea el proyecto**, venda lo que venda. No hay que configurar nada en los productos.
+- El proyecto se llama "S00045 - Empresa - Sucursal - Tipo" y trae dos tareas: **Comprar material** y **Servicio**.
+- **Administración recibe una actividad**: "Cliente aceptó: revisar anticipo", o "Cliente aceptó: asignar compra" si no hay anticipo.
+
+**En Proyecto:**
+
+- Campos de tipo, condición, proyecto principal y sucursal, y el botón **Subproyectos**.
+- Al buscar por **Empresa** salen el principal y los subproyectos de todas sus sucursales. Hay filtros por tipo y se puede agrupar por empresa, sucursal o tipo.
+
+**Limpieza de Ventas:**
+
+- Textos en español corregidos: "Citas" pasa a **Cotizaciones**, "Cita enviada" a **Cotización enviada**, "30 Days" a **30 días**.
+- Se ocultan los menús que no se usan: Atributos, Listas de precios, Plantillas de cotización y el reporte de Vendedores. Siguen disponibles en modo desarrollador.
 
 ## Instalar en odoo.sh
-1. Copia la carpeta `proyecto_flujo` a la raíz de tu repositorio (junto a tus otros módulos).
-2. Haz push a una rama de **staging** y espera el build.
-3. Apps → Actualizar lista → instala **Flujo de proyectos**.
+
+1. Reemplaza la carpeta `proyecto_flujo` en tu rama de prueba.
+2. Development: revisa que el build salga en verde.
+3. Staging: Apps → Actualizar lista → instala (o actualiza) **Flujo de proyectos**.
+4. Si en Staging funciona, haz merge a `main` y en Producción instálalo o actualízalo desde Apps.
 
 ## Configuración (una sola vez)
-1. **Ventas → Ajustes**: activa *Firma en línea* y *Pago en línea*.
-2. **Producto de servicio** (ej. "Instalación CCTV"): tipo Servicio, *Crear en pedido* = **Proyecto**, y elige la **plantilla de proyecto** con las tareas "Comprar material" y "Servicio".
-3. **Sucursales**: en cada empresa cliente, agrega cada sucursal como contacto hijo de tipo **Dirección de entrega**.
-4. **Ajustes → Usuarios**: agrega a la gente de Administración al grupo **"Flujo de proyectos: Administración"**.
-5. Revisa que existan y estén activos los términos de pago **"30 días"** e **"Inmediato"**.
+
+1. **Ventas → Configuración → Ajustes**: activa *Firma en línea* y *Pago en línea*.
+2. **Sucursales**: en cada empresa cliente, da de alta cada sucursal como contacto hijo de tipo *Dirección de entrega*.
+3. **Usuarios** (Ajustes → Usuarios):
+    - Quien cotiza: en Ventas, *Usuario: todos los documentos*.
+    - Administración: agrégalo al grupo **Flujo de proyectos: Administración**. Ya incluye administrador de Ventas y de Proyecto.
+4. Opcional: **Proyecto → Configuración → Plantillas** permite cambiar las tareas de la *Plantilla: proyecto de servicio*.
 
 ## Notas
-- En Odoo 20, "es empresa" depende de tener RFC; por eso el módulo usa la *entidad comercial* del contacto para saber de qué empresa es cada proyecto.
+
+- En Odoo 20, "es empresa" depende de tener RFC, por eso el módulo usa la entidad comercial del contacto para saber de qué empresa es cada proyecto.
 - Si un cliente tiene un término de pago especial en su ficha, la condición de pago del pedido manda sobre él.
+- Si algún texto vuelve a salir en inglés o mal traducido después de actualizar idiomas, actualiza este módulo desde Apps y se corrige.
