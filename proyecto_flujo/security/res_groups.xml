@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_flujo_administracion" model="res.groups">
+        <field name="name">Flujo de proyectos: Administración</field>
+        <field name="comment">Recibe los avisos cuando un cliente acepta una cotización y ve el panel de pagos de los proyectos.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+</odoo>
