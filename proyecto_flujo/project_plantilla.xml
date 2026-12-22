@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Etapas de las tareas -->
+    <record id="task_etapa_por_hacer" model="project.task.type">
+        <field name="name">Por hacer</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="task_etapa_en_proceso" model="project.task.type">
+        <field name="name">En proceso</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="task_etapa_hecho" model="project.task.type">
+        <field name="name">Hecho</field>
+        <field name="sequence">3</field>
+        <field name="fold" eval="True"/>
+    </record>
+
+    <!-- Plantilla con la que se crea cada proyecto al aceptar una cotización -->
+    <record id="project_plantilla_servicio" model="project.project">
+        <field name="name">Plantilla: proyecto de servicio</field>
+        <field name="is_template" eval="True"/>
+        <field name="user_id" eval="False"/>
+        <field name="type_ids" eval="[Command.set([ref('task_etapa_por_hacer'), ref('task_etapa_en_proceso'), ref('task_etapa_hecho')])]"/>
+    </record>
+    <record id="project_plantilla_tarea_compra" model="project.task">
+        <field name="name">Comprar material</field>
+        <field name="project_id" ref="project_plantilla_servicio"/>
+        <field name="stage_id" ref="task_etapa_por_hacer"/>
+        <field name="user_ids" eval="[Command.clear()]"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="project_plantilla_tarea_servicio" model="project.task">
+        <field name="name">Servicio</field>
+        <field name="project_id" ref="project_plantilla_servicio"/>
+        <field name="stage_id" ref="task_etapa_por_hacer"/>
+        <field name="user_ids" eval="[Command.clear()]"/>
+        <field name="sequence">2</field>
+    </record>
+</odoo>
