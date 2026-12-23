@@ -2,7 +2,7 @@
 <odoo>
     <record id="group_flujo_administracion" model="res.groups">
         <field name="name">Flujo de proyectos: Administración</field>
-        <field name="comment">Recibe los avisos cuando un cliente acepta una cotización y ve el panel de pagos de los proyectos.</field>
-        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Recibe los avisos cuando un cliente acepta una cotización. Incluye Ventas y Proyecto como administrador.</field>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user')), Command.link(ref('sales_team.group_sale_manager')), Command.link(ref('project.group_project_manager'))]"/>
     </record>
 </odoo>
