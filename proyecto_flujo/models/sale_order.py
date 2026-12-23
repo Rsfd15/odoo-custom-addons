@@ -32,9 +32,26 @@ class SaleOrder(models.Model):
         related="partner_id.commercial_partner_id",
         string="Empresa",
     )
+    x_nombre_proyecto = fields.Char(
+        string="Nombre del proyecto",
+        tracking=True,
+        help="Cómo se llamará el proyecto que se crea cuando el cliente acepte. "
+        "Si se deja vacío, se arma con el número, el cliente y el tipo de servicio.",
+    )
+    x_visto_cliente = fields.Datetime(
+        string="Vista por el cliente",
+        readonly=True,
+        copy=False,
+        help="Primera vez que el cliente abrió la cotización desde el enlace del correo.",
+    )
+    x_visto_ultima = fields.Datetime(
+        string="Última vez vista",
+        readonly=True,
+        copy=False,
+    )
     x_proyecto_principal_id = fields.Many2one(
         "project.project",
-        string="Proyecto principal",
+        string="Subproyecto de",
         tracking=True,
         domain="[('is_template', '=', False), ('x_proyecto_principal_id', '=', False),"
         " ('x_empresa_id', '=', x_empresa_id)]",
@@ -70,6 +87,42 @@ class SaleOrder(models.Model):
             if order.partner_id and order.partner_id == order.partner_id.commercial_partner_id:
                 order.partner_shipping_id = order.partner_id
 
+    @api.depends("company_id")
+    def _compute_require_signature(self):
+        """El cliente siempre firma en línea para aceptar."""
+        super()._compute_require_signature()
+        for order in self:
+            order.require_signature = True
+
+    # --- Correo y PDF siempre en español ---
+
+    def _flujo_idioma(self):
+        """Idioma español instalado (de preferencia México) para el correo y el PDF."""
+        self.ensure_one()
+        instalados = [codigo for codigo, _nombre in self.env["res.lang"].get_installed()]
+        for codigo in ("es_MX", "es_419"):
+            if codigo in instalados:
+                return codigo
+        espanol = [c for c in instalados if c.startswith("es")]
+        return espanol[0] if espanol else (self.partner_id.lang or "en_US")
+
+    def _find_mail_template(self):
+        self.ensure_one()
+        if not self.env.context.get("proforma") and self.state in ("draft", "sent"):
+            plantilla = self.env.ref("proyecto_flujo.mail_template_cotizacion", raise_if_not_found=False)
+            if plantilla:
+                return plantilla
+        return super()._find_mail_template()
+
+    def _flujo_marcar_vista(self):
+        """El cliente abrió la cotización desde su enlace."""
+        ahora = fields.Datetime.now()
+        for order in self.sudo():
+            valores = {"x_visto_ultima": ahora}
+            if not order.x_visto_cliente:
+                valores["x_visto_cliente"] = ahora
+            order.write(valores)
+
     @api.onchange("partner_id")
     def _onchange_partner_limpia_principal(self):
         if self.x_proyecto_principal_id and self.x_proyecto_principal_id.x_empresa_id != self.x_empresa_id:
@@ -90,6 +143,7 @@ class SaleOrder(models.Model):
         self.ensure_one()
         sucursal = self.partner_shipping_id
         return {
+            "name": self._flujo_nombre_proyecto(),
             "x_tipo_servicio": self.x_tipo_servicio,
             "x_condicion_pago": self.x_condicion_pago,
             "x_proyecto_principal_id": self.x_proyecto_principal_id.id,
@@ -98,6 +152,8 @@ class SaleOrder(models.Model):
 
     def _flujo_nombre_proyecto(self):
         self.ensure_one()
+        if self.x_nombre_proyecto and self.x_nombre_proyecto.strip():
+            return self.x_nombre_proyecto.strip()
         partes = [self.name, self.partner_id.commercial_partner_id.name]
         sucursal = self.partner_shipping_id
         if sucursal and sucursal != self.partner_id and sucursal.name:
@@ -154,3 +210,15 @@ class SaleOrder(models.Model):
                     note=nota,
                     user_id=usuario.id,
                 )
+
+    def _notify_get_recipients_groups(self, message, model_description):
+        """El botón del correo que lleva al cliente a ver y firmar, en español."""
+        groups = super()._notify_get_recipients_groups(message, model_description)
+        if not self or self.env.context.get("proforma") or self.state not in ("draft", "sent"):
+            return groups
+        for group in groups:
+            if group[0] == "portal_customer":
+                group[2].setdefault("button_access", {})["title"] = (
+                    "Ver y firmar cotización" if self.require_signature else "Ver cotización"
+                )
+        return groups

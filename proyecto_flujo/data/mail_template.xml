@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_template_cotizacion" model="mail.template">
+        <field name="name">Flujo de proyectos: enviar cotización</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="subject">Cotización {{ object.name }} - {{ object.company_id.name }}</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="lang">{{ object._flujo_idioma() }}</field>
+        <field name="report_template_ids" eval="[(4, ref('sale.action_report_saleorder'))]"/>
+        <field name="email_layout_xmlid">mail.mail_notification_layout_with_responsible_signature</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="description">Correo con la cotización en PDF y el botón para que el cliente la vea y la firme</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p style="margin: 0px; padding: 0px;">
+        Estimado(a) <t t-out="object.partner_id.name or ''"/>:
+        <br/><br/>
+        Le compartimos la cotización <strong t-out="object.name or ''"/>
+        <t t-if="object.x_nombre_proyecto">para <strong t-out="object.x_nombre_proyecto"/></t>
+        por un total de <strong t-out="format_amount(object.amount_total, object.currency_id) or ''"/>.
+        <br/><br/>
+        Va adjunta en PDF. Para <strong>aceptarla</strong>, dé clic en el botón
+        <strong>"Ver y firmar cotización"</strong>: ahí puede revisarla y firmarla en línea, sin imprimir nada.
+        <t t-if="object.x_condicion_pago">
+            <br/><br/>
+            Forma de pago: <t t-out="dict(object._fields['x_condicion_pago']._description_selection(object.env)).get(object.x_condicion_pago) or ''"/>.
+        </t>
+        <t t-if="object.validity_date">
+            <br/><br/>
+            Esta cotización es válida hasta el <t t-out="object.validity_date.strftime('%d/%m/%Y')"/>.
+        </t>
+        <br/><br/>
+        Quedamos a sus órdenes para cualquier duda.
+    </p>
+</div>
+        </field>
+    </record>
+</odoo>

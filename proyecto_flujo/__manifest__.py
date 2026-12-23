@@ -1,7 +1,7 @@
 {
     "name": "Flujo de proyectos",
     "summary": "Cotización → pedido → proyecto y subproyectos por sucursal",
-    "version": "20.0.1.1.1",
+    "version": "20.0.1.2.0",
     "category": "Services/Project",
     "license": "LGPL-3",
     "author": "Tu empresa",
@@ -10,6 +10,8 @@
         "security/res_groups.xml",
         "data/mail_activity_type.xml",
         "data/project_plantilla.xml",
+        "report/cotizacion_report.xml",
+        "data/mail_template.xml",
         "views/sale_order_views.xml",
         "views/project_project_views.xml",
         "views/menus.xml",

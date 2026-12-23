@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hoja carta, mismos márgenes que los reportes de Gestión de servicios -->
+    <record id="paperformat_cotizacion" model="report.paperformat">
+        <field name="name">Cotización (carta)</field>
+        <field name="default" eval="False"/>
+        <field name="format">Letter</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">40</field>
+        <field name="margin_bottom">28</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <!-- El PDF de siempre (correo, botón Descargar y portal) usa este formato -->
+    <record id="sale.action_report_saleorder" model="ir.actions.report">
+        <field name="paperformat_id" ref="paperformat_cotizacion"/>
+        <field name="print_report_name">(object.state in ('draft', 'sent') and 'Cotizacion - %s' % (object.name)) or 'Pedido - %s' % (object.name)</field>
+    </record>
+
+    <template id="report_saleorder_raw_flujo" inherit_id="sale.report_saleorder_raw">
+        <xpath expr="//t[@t-call='web.html_container']" position="replace">
+            <t t-call="web.html_container">
+                <t t-set="company" t-value="docs[:1].company_id or res_company"/>
+                <div class="header">
+                    <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 28mm; max-width: 45mm;"/>
+                </div>
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="proyecto_flujo.report_cotizacion_document" t-lang="doc._flujo_idioma()"/>
+                </t>
+                <div class="footer">
+                    <div style="font-family: Arial, Helvetica, sans-serif; font-size: 9px; color: #000; line-height: 1.8;">
+                        <div>
+                            <t t-if="company.email"><b style="color: #e36c0a;">Correo:</b> <t t-out="company.email"/></t>
+                            <t t-if="company.website"> &#160;&#160;<b style="color: #e36c0a;">Web:</b> <t t-out="company.website"/></t>
+                            <t t-if="company.phone"> &#160;&#160;<b style="color: #e36c0a;">Tel.:</b> <t t-out="company.phone"/></t>
+                        </div>
+                        <div t-if="company.street or company.city">
+                            <b style="color: #e36c0a;">Dirección:</b>
+                            <t t-out="', '.join(p for p in (company.street, company.street2, company.city) if p)"/>
+                        </div>
+                        <div style="border-top: 6px solid #ed7d31; margin-top: 2px;"/>
+                        <div style="border-top: 2px solid #bfbfbf; margin-top: 4px;"/>
+                        <div style="text-align: right;">Página <span class="page"/> de <span class="topage"/></div>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="report_cotizacion_document">
+        <div class="article" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id">
+        <div class="page flujo-cot">
+            <style>
+                .flujo-cot { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; }
+                .flujo-title { font-size: 26px; font-weight: bold; text-align: center; margin: 0 0 6px 0; }
+                .flujo-kv { width: 100%; border-collapse: collapse; }
+                .flujo-kv th, .flujo-kv td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
+                .flujo-kv th { width: 30%; background: #fbe5d6; text-align: left; font-size: 12px; }
+                .flujo-kv td { font-size: 13px; }
+                .flujo-sec { background: #e36c0a; color: #fff; font-weight: bold; font-size: 13px; padding: 4px 8px; margin-top: 10px; }
+                .flujo-lines { width: 100%; border-collapse: collapse; table-layout: fixed; }
+                .flujo-lines th, .flujo-lines td { border: 1px solid #000; padding: 4px 6px; font-size: 11px; word-wrap: break-word; vertical-align: top; }
+                .flujo-lines th { background: #fbe5d6; text-align: left; }
+                .flujo-lines thead { display: table-header-group; }
+                .flujo-lines tr { page-break-inside: avoid; }
+                .flujo-lines .num { text-align: right; }
+                .flujo-lines .seccion td { background: #f2f2f2; font-weight: bold; }
+                .flujo-lines .nota td { font-style: italic; color: #444; }
+                .flujo-tot { width: 45%; margin-left: 55%; border-collapse: collapse; margin-top: -1px; }
+                .flujo-tot th, .flujo-tot td { border: 1px solid #000; padding: 4px 6px; font-size: 12px; }
+                .flujo-tot th { background: #fbe5d6; text-align: left; }
+                .flujo-tot td { text-align: right; }
+                .flujo-tot .total th, .flujo-tot .total td { background: #e36c0a; color: #fff; font-size: 14px; font-weight: bold; }
+                .flujo-box { border: 1px solid #000; border-top: 0; padding: 6px 8px; page-break-inside: avoid; }
+                .flujo-note { white-space: pre-wrap; font-size: 11px; }
+                .flujo-firma { width: 60%; margin: 24px auto 0 auto; text-align: center; page-break-inside: avoid; }
+                .flujo-firma .linea { border-top: 1px solid #000; margin-top: 50px; padding-top: 4px; }
+            </style>
+
+            <t t-set="unidad" t-value="doc.env.ref('uom.product_uom_unit', raise_if_not_found=False)"/>
+            <t t-set="es_cotizacion" t-value="doc.state in ('draft', 'sent', 'cancel')"/>
+            <div class="flujo-title" t-out="es_cotizacion and 'COTIZACIÓN' or 'PEDIDO DE VENTA'"/>
+
+            <!-- 1. Datos -->
+            <table class="flujo-kv">
+                <tr><th t-out="es_cotizacion and 'No. DE COTIZACIÓN' or 'No. DE PEDIDO'"/><td><span t-field="doc.name"/></td></tr>
+                <tr><th>FECHA</th><td><t t-out="doc.date_order and doc.date_order.strftime('%d/%m/%Y') or ''"/></td></tr>
+                <tr t-if="es_cotizacion and doc.validity_date"><th>VÁLIDA HASTA</th><td><t t-out="doc.validity_date.strftime('%d/%m/%Y')"/></td></tr>
+                <tr><th>CLIENTE</th><td><t t-out="doc.partner_id.commercial_partner_id.name or ''"/></td></tr>
+                <tr t-if="doc.partner_id != doc.partner_id.commercial_partner_id"><th>ATENCIÓN A</th><td><t t-out="doc.partner_id.name or ''"/></td></tr>
+                <tr t-if="doc.partner_shipping_id and doc.partner_shipping_id != doc.partner_id">
+                    <th>SUCURSAL / ENTREGA</th>
+                    <td><t t-out="doc.partner_shipping_id.name or ''"/><br/><span class="flujo-note" t-out="', '.join(p for p in (doc.partner_shipping_id.street, doc.partner_shipping_id.street2, doc.partner_shipping_id.city) if p) or ''"/></td>
+                </tr>
+                <tr t-if="doc.x_nombre_proyecto or doc.x_proyecto_principal_id">
+                    <th>PROYECTO</th>
+                    <td><t t-out="doc.x_nombre_proyecto or doc.x_proyecto_principal_id.name or ''"/></td>
+                </tr>
+                <tr><th>TIPO DE SERVICIO</th><td><span t-field="doc.x_tipo_servicio"/></td></tr>
+                <tr><th>FORMA DE PAGO</th><td><span t-field="doc.x_condicion_pago"/></td></tr>
+                <tr t-if="doc.user_id"><th>ATENDIÓ</th><td><t t-out="doc.user_id.name"/><t t-if="doc.user_id.email"> · <t t-out="doc.user_id.email"/></t></td></tr>
+            </table>
+
+            <!-- 2. Conceptos -->
+            <div class="flujo-sec">CONCEPTOS</div>
+            <table class="flujo-lines">
+                <thead>
+                    <tr>
+                        <th style="width: 52%;">Descripción</th>
+                        <th class="num" style="width: 12%;">Cantidad</th>
+                        <th class="num" style="width: 18%;">Precio unitario</th>
+                        <th class="num" style="width: 18%;">Importe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="doc.order_line.filtered(lambda l: not l.is_downpayment)" t-as="line">
+                        <tr t-if="line.display_type == 'line_section' or line.display_type == 'line_subsection'" class="seccion">
+                            <td colspan="4"><t t-out="line.label or line.name"/></td>
+                        </tr>
+                        <tr t-elif="line.display_type == 'line_note'" class="nota">
+                            <td colspan="4"><t t-out="line.label or line.name"/></td>
+                        </tr>
+                        <tr t-elif="not line.display_type">
+                            <td><span class="flujo-note" t-out="line.label or line.name"/></td>
+                            <td class="num"><t t-out="'%g' % line.product_uom_qty"/> <t t-if="line.product_uom_id != unidad" t-out="line.product_uom_id.name or ''"/></td>
+                            <td class="num"><span t-field="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/></td>
+                            <td class="num"><span t-field="line.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+            <table class="flujo-tot">
+                <tr><th>Subtotal</th><td><span t-field="doc.amount_untaxed"/></td></tr>
+                <tr><th>Impuestos</th><td><span t-field="doc.amount_tax"/></td></tr>
+                <tr class="total"><th>TOTAL</th><td><span t-field="doc.amount_total"/></td></tr>
+            </table>
+
+            <!-- 3. Forma de pago -->
+            <div class="flujo-sec">FORMA DE PAGO</div>
+            <div class="flujo-box">
+                <span t-field="doc.x_condicion_pago"/>.
+                <t t-if="es_cotizacion and doc.prepayment_percent and doc.prepayment_percent &lt; 1">
+                    Anticipo para aceptar: <strong t-out="doc._get_prepayment_required_amount()" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+                    (<t t-out="round(doc.prepayment_percent * 100)"/>%).
+                </t>
+                <t t-if="es_cotizacion and doc.prepayment_percent == 1">Pago total al aceptar.</t>
+            </div>
+
+            <!-- 4. Términos -->
+            <t t-if="not is_html_empty(doc.note)">
+                <div class="flujo-sec">TÉRMINOS Y CONDICIONES</div>
+                <div class="flujo-box flujo-note" t-field="doc.note"/>
+            </t>
+
+            <!-- 5. Aceptación -->
+            <div class="flujo-firma">
+                <t t-if="doc.signature">
+                    <img t-att-src="image_data_uri(doc.signature)" style="max-height: 25mm; max-width: 70mm;"/>
+                    <div class="linea">
+                        Aceptada por <strong t-out="doc.signed_by or ''"/>
+                        <t t-if="doc.signed_on"> el <t t-out="doc.signed_on.strftime('%d/%m/%Y')"/></t>
+                    </div>
+                </t>
+                <div t-else="" class="linea">Firma de aceptación del cliente</div>
+            </div>
+        </div>
+        </div>
+    </template>
+</odoo>

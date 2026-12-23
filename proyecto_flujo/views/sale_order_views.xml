@@ -4,22 +4,115 @@
         <field name="name">sale.order.form.proyecto_flujo</field>
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="priority">90</field>
         <field name="arch" type="xml">
-            <!-- La sucursal es la dirección de entrega: siempre visible -->
+            <!-- ===== Botones: solo "Enviar por correo" y "Descargar PDF" ===== -->
+            <xpath expr="//button[@id='quotation_send_primary']" position="attributes">
+                <attribute name="string">Enviar por correo</attribute>
+                <attribute name="invisible">state not in ('draft', 'sent')</attribute>
+            </xpath>
+            <xpath expr="//button[@id='quotation_send']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//button[@name='sale.action_report_saleorder']" position="attributes">
+                <attribute name="string">Descargar PDF</attribute>
+                <attribute name="invisible">0</attribute>
+            </xpath>
+            <!-- Confirmar, Vista previa y Cancelar: solo en modo desarrollador -->
+            <xpath expr="//button[@id='action_confirm']" position="attributes">
+                <attribute name="groups">base.group_no_one</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_confirm'][not(@id)]" position="attributes">
+                <attribute name="groups">base.group_no_one</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_preview_sale_order']" position="attributes">
+                <attribute name="groups">base.group_no_one</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_cancel']" position="attributes">
+                <attribute name="groups">base.group_no_one</attribute>
+            </xpath>
+
+            <!-- ===== Aviso: el cliente ya la abrió ===== -->
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-success mb-0 text-center" role="status"
+                     invisible="not x_visto_cliente or state not in ('draft', 'sent')">
+                    <i class="fa fa-eye me-1"/> El cliente ya abrió esta cotización
+                    (primera vez: <field name="x_visto_cliente" readonly="1" class="d-inline"/>,
+                    última: <field name="x_visto_ultima" readonly="1" class="d-inline"/>).
+                </div>
+            </xpath>
+
+            <!-- ===== Datos del cliente y del proyecto ===== -->
             <xpath expr="//field[@name='partner_shipping_id']" position="attributes">
                 <attribute name="groups"></attribute>
                 <attribute name="string">Sucursal / entrega</attribute>
             </xpath>
             <xpath expr="//group[@name='partner_details']" position="inside">
                 <field name="x_empresa_id" invisible="1"/>
+                <field name="x_nombre_proyecto"
+                       placeholder="Ej. Instalación de cámaras planta norte"
+                       readonly="state in ['cancel', 'sale']"/>
                 <field name="x_proyecto_principal_id"
-                       placeholder="Vacío = proyecto principal nuevo"
+                       placeholder="Solo si es parte de otro proyecto del cliente"
                        options="{'no_create': True}"
                        readonly="state in ['cancel', 'sale']"/>
             </xpath>
+
+            <!-- ===== Lado derecho: vigencia, servicio y forma de pago ===== -->
+            <xpath expr="//field[@name='validity_date']" position="attributes">
+                <attribute name="string">Válida hasta</attribute>
+            </xpath>
             <xpath expr="//field[@name='payment_term_id']" position="before">
                 <field name="x_tipo_servicio" readonly="state in ['cancel', 'sale']"/>
-                <field name="x_condicion_pago" readonly="state in ['cancel', 'sale']"/>
+                <field name="x_condicion_pago" string="Forma de pago" readonly="state in ['cancel', 'sale']"/>
+            </xpath>
+            <!-- El plazo lo pone solo la forma de pago -->
+            <xpath expr="//field[@name='payment_term_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- Fecha de entrega: no se usa -->
+            <xpath expr="(//label[@for='commitment_date'])[1]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="(//label[@for='commitment_date'])[2]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//div[@name='commitment_date_div']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- Botones "Impuestos excl. / incl." -->
+            <xpath expr="//field[@id='document_tax_mode_mobile']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@id='document_tax_mode']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <!-- ===== Líneas: solo "Agregar producto" y "Agregar sección" ===== -->
+            <xpath expr="//field[@name='order_line']/list//create[@name='add_product_control']" position="attributes">
+                <attribute name="string">Agregar producto o servicio</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list//create[@name='add_note_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/list//button[@name='action_add_from_catalog']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/kanban//create[@name='add_note_control']" position="replace"/>
+            <xpath expr="//field[@name='order_line']/kanban//button[@name='action_add_from_catalog']" position="replace"/>
+
+            <!-- Pestaña "Otra información": solo en modo desarrollador -->
+            <xpath expr="//page[@name='other_information']" position="attributes">
+                <attribute name="groups">base.group_no_one</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Lista de cotizaciones: columna "Vista por el cliente" -->
+    <record id="view_quotation_tree_flujo" model="ir.ui.view">
+        <field name="name">sale.order.list.quotes.proyecto_flujo</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="before">
+                <field name="x_visto_cliente" string="Vista por el cliente" optional="show"
+ invisible="state not in ('draft', 'sent')"/>
             </xpath>
         </field>
     </record>
@@ -30,10 +123,16 @@
         <field name="inherit_id" ref="sale.view_sales_order_filter"/>
         <field name="arch" type="xml">
             <xpath expr="//search" position="inside">
+                <field name="x_nombre_proyecto"/>
                 <field name="x_proyecto_principal_id"/>
+                <separator/>
+                <filter string="Vistas por el cliente" name="vistas"
+                        domain="[('x_visto_cliente', '!=', False), ('state', 'in', ('draft', 'sent'))]"/>
+                <filter string="Enviadas sin abrir" name="sin_abrir"
+                        domain="[('x_visto_cliente', '=', False), ('state', '=', 'sent')]"/>
                 <group>
                     <filter string="Tipo de servicio" name="group_tipo_servicio" context="{'group_by': 'x_tipo_servicio'}"/>
-                    <filter string="Condición de pago" name="group_condicion" context="{'group_by': 'x_condicion_pago'}"/>
+                    <filter string="Forma de pago" name="group_condicion" context="{'group_by': 'x_condicion_pago'}"/>
                 </group>
             </xpath>
         </field>
