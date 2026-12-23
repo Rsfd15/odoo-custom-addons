@@ -23,17 +23,13 @@ class ServicioCotizacion(models.Model):
     # ---------------- 1. Datos de la solicitud ----------------
     reference_type = fields.Selection(
         [
-            ("none", "Sin reporte"),
-            ("preventive", "Reporte de servicio preventivo"),
-            ("single", "Reporte único"),
-            ("emergency", "Visita de emergencia"),
+            ("corrective", "Reporte de servicio correctivo"),
+            ("next_visit", "En próxima visita"),
+            ("extraordinary", "Visita extraordinaria"),
         ],
         string="Referencias",
     )
     reference_note = fields.Text(string="Nota de referencias")
-    reference_attachment_ids = fields.Many2many(
-        "ir.attachment", "servicio_cot_ref_att_rel", string="Archivos de referencias"
-    )
     request_date = fields.Date(
         string="Fecha", default=fields.Date.context_today, required=True)
     customer_id = fields.Many2one("res.partner", string="Cliente", required=True)
@@ -70,16 +66,6 @@ class ServicioCotizacion(models.Model):
     )
     material_ids = fields.One2many(
         "servicio.cotizacion.material", "cotizacion_id", string="Material a cotizar", copy=True
-    )
-    # Notas y fotos debajo de la tabla de material
-    material_description_note = fields.Text(string="Nota de descripción")
-    material_brand_note = fields.Text(string="Nota de marca")
-    material_model_note = fields.Text(string="Nota de modelo")
-    material_serial_note = fields.Text(string="Nota de número de serie")
-    material_quantity_note = fields.Text(string="Nota de cantidad")
-    material_images_note = fields.Text(string="Nota de imágenes")
-    material_attachment_ids = fields.Many2many(
-        "ir.attachment", "servicio_cot_mat_att_rel", string="Imágenes del material"
     )
 
     @api.depends("customer_id")
@@ -141,8 +127,9 @@ class ServicioCotizacionDiagnostico(models.Model):
 
     cotizacion_id = fields.Many2one("servicio.cotizacion", required=True, ondelete="cascade")
     sequence = fields.Integer(default=10)
-    fault_description = fields.Text(string="Descripción de la falla", required=True)
-    fault_note = fields.Text(string="Nota de la falla")
+    fault_description = fields.Text(string="Diagnóstico", required=True)
+    fault_note = fields.Text(string="Nota del diagnóstico")
+    # Ya no se muestran en el formulario ni en el PDF; se conservan para no perder datos anteriores
     corrective_action = fields.Text(string="Acción correctiva")
     corrective_note = fields.Text(string="Nota de la acción correctiva")
     attachment_ids = fields.Many2many(
@@ -150,7 +137,7 @@ class ServicioCotizacionDiagnostico(models.Model):
         "servicio_cot_diag_att_rel",
         "diagnostico_id",
         "attachment_id",
-        string="Archivos de la acción correctiva",
+        string="Imágenes del servicio a realizar",
     )
 
 
