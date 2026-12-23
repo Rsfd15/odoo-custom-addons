@@ -72,7 +72,7 @@
                                     <field name="fault_note" string="Añadir nota"/>
                                 </group>
                                 <group string="Imágenes del servicio a realizar">
-                                    <div colspan="2" style="background:#fbe5d6;border-left:4px solid #e36c0a;padding:8px 12px;border-radius:4px;margin-bottom:6px;">
+                                    <div colspan="2" style="background:#fbe5d6;border-left:4px solid #e36c0a;padding:8px 12px;border-radius:4px;margin-bottom:6px;color:#4a2400;">
                                         <strong>Ejemplo de qué adjuntar:</strong>
                                         fotos del equipo o de la falla, foto de la placa de datos del equipo (marca, modelo y número de serie)
                                         y fotos del área donde se hará el trabajo.
