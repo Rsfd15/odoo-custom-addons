@@ -82,7 +82,7 @@
                             </form>
                         </field>
 
-                        <separator string="Material a cotizar (máximo 3)"/>
+                        <separator string="Material a cotizar"/>
                         <field name="material_ids" nolabel="1">
                             <list editable="bottom">
                                 <field name="sequence" widget="handle"/>

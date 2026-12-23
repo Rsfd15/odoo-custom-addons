@@ -23,9 +23,10 @@ class ServicioCotizacion(models.Model):
     # ---------------- 1. Datos de la solicitud ----------------
     reference_type = fields.Selection(
         [
-            ("corrective", "Reporte de servicio correctivo"),
-            ("next_visit", "En próxima visita"),
-            ("extraordinary", "Visita extraordinaria"),
+            ("none", "Sin reporte"),
+            ("preventive", "Reporte de servicio preventivo"),
+            ("single", "Reporte de servicio correctivo"),
+            ("emergency", "Visita de emergencia"),
         ],
         string="Referencias",
     )
@@ -52,12 +53,8 @@ class ServicioCotizacion(models.Model):
     # ---------------- 2. Detalle de la cotización ----------------
     supply_option = fields.Selection(
         [
-            ("send", "Envío al cliente"),
             ("next_visit", "En próxima visita"),
-            ("install", "Instalación por técnico"),
-            ("supply_only", "Solo suministro"),
-            ("emergency", "Visita de emergencia"),
-            ("subcontract", "Subcontratado"),
+            ("extraordinary", "Visita extraordinaria"),
         ],
         string="Selecciona la siguiente opción",
     )
