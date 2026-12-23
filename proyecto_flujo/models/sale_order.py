@@ -79,8 +79,54 @@ class SaleOrder(models.Model):
 
     def _action_confirm(self):
         res = super()._action_confirm()
+        self._flujo_crear_proyectos()
         self._avisar_administracion()
         return res
+
+    # --- El proyecto se crea siempre al aceptar, venda lo que venda ---
+
+    def _flujo_valores_proyecto(self):
+        """Datos del pedido que pasan al proyecto."""
+        self.ensure_one()
+        sucursal = self.partner_shipping_id
+        return {
+            "x_tipo_servicio": self.x_tipo_servicio,
+            "x_condicion_pago": self.x_condicion_pago,
+            "x_proyecto_principal_id": self.x_proyecto_principal_id.id,
+            "x_sucursal_id": sucursal.id if sucursal and sucursal != self.partner_id else False,
+        }
+
+    def _flujo_nombre_proyecto(self):
+        self.ensure_one()
+        partes = [self.name, self.partner_id.commercial_partner_id.name]
+        sucursal = self.partner_shipping_id
+        if sucursal and sucursal != self.partner_id and sucursal.name:
+            partes.append(sucursal.name)
+        partes.append(dict(TIPOS_SERVICIO)[self.x_tipo_servicio])
+        return " - ".join(p for p in partes if p)
+
+    def _flujo_crear_proyectos(self):
+        plantilla = self.env.ref("proyecto_flujo.project_plantilla_servicio", raise_if_not_found=False)
+        for order in self:
+            if order.sudo().project_ids:
+                continue  # Odoo ya lo creó (producto configurado con proyecto)
+            order = order.sudo()
+            cuenta = order.env["account.analytic.account"].create(order._prepare_analytic_account_data())
+            valores = {
+                "name": order._flujo_nombre_proyecto(),
+                "partner_id": order.partner_id.id,
+                "company_id": order.company_id.id,
+                "account_id": cuenta.id,
+                "allow_billable": True,
+                "user_id": False,
+                **order._flujo_valores_proyecto(),
+            }
+            if plantilla:
+                proyecto = plantilla.sudo().action_create_from_template(valores)
+                proyecto.tasks.write({"partner_id": order.partner_id.id})
+            else:
+                proyecto = order.env["project.project"].create(valores)
+            proyecto.reinvoiced_sale_order_id = order
 
     def _avisar_administracion(self):
         grupo = self.env.ref("proyecto_flujo.group_flujo_administracion", raise_if_not_found=False)

@@ -122,3 +122,32 @@ class TestFlujoPaso2(TransactionCase):
             })
         with self.assertRaises(ValidationError):
             principal.x_proyecto_principal_id = principal
+
+    def test_proyecto_sin_configurar_producto(self):
+        camara = self.env["product.product"].create({"name": "Cámara IP", "type": "consu", "list_price": 2500})
+        so = self._pedido(order_line=[(0, 0, {"product_id": camara.id, "product_uom_qty": 8})],
+                          partner_shipping_id=self.sucursal.id, x_tipo_servicio="correctivo")
+        so.action_confirm()
+        self.assertEqual(len(so.project_ids), 1, "Se crea el proyecto aunque el producto no lo pida")
+        proyecto = so.project_ids
+        self.assertEqual(proyecto.x_tipo_servicio, "correctivo")
+        self.assertEqual(proyecto.x_sucursal_id, self.sucursal)
+        self.assertIn("Sucursal 12", proyecto.name)
+        self.assertEqual(set(proyecto.tasks.mapped("name")), {"Comprar material", "Servicio"})
+        self.assertFalse(proyecto.is_template)
+
+    def test_no_duplica_proyecto(self):
+        so = self._pedido()  # el producto de servicio ya crea su proyecto
+        so.action_confirm()
+        self.assertEqual(len(so.project_ids), 1)
+
+    def test_textos_en_espanol(self):
+        self.env["res.lang"]._activate_lang("es_419")
+        self.env["proyecto_flujo.textos"]._aplicar()
+        menu = self.env.ref("sale.menu_sale_quotations").with_context(lang="es_419")
+        self.assertEqual(menu.name, "Cotizaciones")
+        etiquetas = dict(self.env["sale.order"].with_context(lang="es_419")._fields["state"]._description_selection(
+            self.env["sale.order"].with_context(lang="es_419").env))
+        self.assertEqual(etiquetas["draft"], "Cotización")
+        termino = self.t30.with_context(lang="es_419")
+        self.assertEqual(termino.name, "30 días")

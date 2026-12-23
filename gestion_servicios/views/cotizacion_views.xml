@@ -38,7 +38,6 @@
                         <group class="mt-2">
                             <field name="reference_type" widget="radio"/>
                             <field name="reference_note" string="Añadir nota"/>
-                            <field name="reference_attachment_ids" widget="many2many_binary" string="Adjuntar archivos multimedia"/>
                             <field name="request_date"/>
                             <field name="customer_id"/>
                             <field name="customer_phone" widget="phone"/>
@@ -60,27 +59,30 @@
                         <separator string="Selecciona la siguiente opción"/>
                         <field name="supply_option" widget="radio" nolabel="1"/>
 
-                        <separator string="Diagnóstico (máximo 4: el principal y 3 adicionales)"/>
+                        <separator string="Diagnóstico (describe detalladamente)"/>
                         <field name="diagnostic_ids" nolabel="1">
                             <list>
                                 <field name="sequence" widget="handle"/>
                                 <field name="fault_description"/>
-                                <field name="corrective_action"/>
                             </list>
                             <form string="Diagnóstico">
-                                <group string="Descripción de la falla">
-                                    <field name="fault_description" nolabel="1" colspan="2" placeholder="Describe la falla"/>
+                                <group string="Diagnóstico">
+                                    <field name="fault_description" nolabel="1" colspan="2"
+                                           placeholder="Describe detalladamente el diagnóstico y los trabajos a realizar"/>
                                     <field name="fault_note" string="Añadir nota"/>
                                 </group>
-                                <group string="Acción correctiva">
-                                    <field name="corrective_action" nolabel="1" colspan="2" placeholder="Describe la acción correctiva"/>
-                                    <field name="corrective_note" string="Añadir nota"/>
-                                    <field name="attachment_ids" widget="many2many_binary" string="Adjuntar archivos multimedia"/>
+                                <group string="Imágenes del servicio a realizar">
+                                    <div colspan="2" style="background:#fbe5d6;border-left:4px solid #e36c0a;padding:8px 12px;border-radius:4px;margin-bottom:6px;">
+                                        <strong>Ejemplo de qué adjuntar:</strong>
+                                        fotos del equipo o de la falla, foto de la placa de datos del equipo (marca, modelo y número de serie)
+                                        y fotos del área donde se hará el trabajo.
+                                    </div>
+                                    <field name="attachment_ids" widget="many2many_binary" nolabel="1" colspan="2"/>
                                 </group>
                             </form>
                         </field>
 
-                        <separator string="Material a cotizar (máximo 3)"/>
+                        <separator string="Material a cotizar"/>
                         <field name="material_ids" nolabel="1">
                             <list editable="bottom">
                                 <field name="sequence" widget="handle"/>
@@ -91,17 +93,6 @@
                                 <field name="quantity"/>
                             </list>
                         </field>
-                        <group string="Notas del material">
-                            <field name="material_description_note" string="Descripción: añadir nota"/>
-                            <field name="material_brand_note" string="Marca: añadir nota"/>
-                            <field name="material_model_note" string="Modelo: añadir nota"/>
-                            <field name="material_serial_note" string="Número de serie: añadir nota"/>
-                            <field name="material_quantity_note" string="Cantidad: añadir nota"/>
-                        </group>
-                        <group string="Anexar imágenes">
-                            <field name="material_images_note" string="Añadir nota"/>
-                            <field name="material_attachment_ids" widget="many2many_binary" string="Adjuntar archivos multimedia"/>
-                        </group>
                     </details>
                 </sheet>
                 <chatter/>
