@@ -425,7 +425,7 @@ class ServicioInspeccion(models.Model):
     x_reporte_ids = fields.One2many(
         "servicio.correctivo", "x_inspeccion_id", string="Mantto correctivo"
     )
-    x_reporte_count = fields.Integer(compute="_compute_x_solicitud_count", string="Mantto correctivo")
+    x_reporte_count = fields.Integer(compute="_compute_x_solicitud_count", string="Cantidad de mantto correctivo")
 
     # Un campo por cada barra desplegable de la sección 3
     item_panel_ids = fields.One2many(
