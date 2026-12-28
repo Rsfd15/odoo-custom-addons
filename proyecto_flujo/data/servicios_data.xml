@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_act_revisar_cotizacion" model="mail.activity.type">
+        <field name="name">Revisar cotización</field>
+        <field name="res_model">sale.order</field>
+        <field name="icon">rate_review</field>
+        <field name="delay_count">1</field>
+    </record>
+    <record id="mail_act_confirmar_tecnico" model="mail.activity.type">
+        <field name="name">Confirmar cotización</field>
+        <field name="res_model">servicio.cotizacion</field>
+        <field name="icon">fact_check</field>
+        <field name="delay_count">1</field>
+    </record>
+
+    <!-- El material que pide el técnico llega con este producto; Administración
+         lo cambia por el producto real del catálogo y le pone precio -->
+    <record id="producto_material_por_definir" model="product.template">
+        <field name="name">Material por definir</field>
+        <field name="type">consu</field>
+        <field name="list_price">0</field>
+        <field name="sale_ok" eval="True"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="description_sale">Cambiar por el producto real y ponerle precio</field>
+    </record>
+</odoo>

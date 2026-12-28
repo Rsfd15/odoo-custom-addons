@@ -31,6 +31,8 @@ class ProjectProject(models.Model):
         domain="[('is_template', '=', False), ('x_proyecto_principal_id', '=', False),"
         " ('x_empresa_id', '=', x_empresa_id), ('id', '!=', id)]",
     )
+    x_solicitud_id = fields.Many2one("servicio.cotizacion", string="Solicitud de cotización", index="btree_not_null")
+    x_inspeccion_id = fields.Many2one("servicio.inspeccion", string="Inspección", index="btree_not_null")
     x_subproyecto_ids = fields.One2many("project.project", "x_proyecto_principal_id", string="Subproyectos")
     x_subproyecto_count = fields.Integer(compute="_compute_x_subproyecto_count", string="N.º de subproyectos")
     x_es_principal = fields.Boolean(

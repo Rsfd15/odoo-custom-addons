@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===== Inspección: crear solicitud y ver lo que salió de ella ===== -->
+    <record id="view_servicio_inspeccion_form_flujo" model="ir.ui.view">
+        <field name="name">servicio.inspeccion.form.proyecto_flujo</field>
+        <field name="model">servicio.inspeccion</field>
+        <field name="inherit_id" ref="gestion_servicios.view_servicio_inspeccion_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="action_crear_solicitud" type="object"
+                        string="Crear solicitud de cotización" icon="request_quote"
+                        invisible="state == 'draft' or not id"/>
+            </xpath>
+            <xpath expr="//sheet/*[1]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_ver_solicitudes" type="object" class="oe_stat_button"
+                            icon="fa-file-text-o" invisible="not x_solicitud_count">
+                        <field name="x_solicitud_count" widget="statinfo" string="Solicitudes"/>
+                    </button>
+                    <button name="action_ver_ventas" type="object" class="oe_stat_button"
+                            icon="fa-usd" invisible="not x_venta_count"
+                            groups="sales_team.group_sale_salesman">
+                        <field name="x_venta_count" widget="statinfo" string="Cotizaciones"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ===== Solicitud de cotización ===== -->
+    <record id="view_servicio_cotizacion_form_flujo" model="ir.ui.view">
+        <field name="name">servicio.cotizacion.form.proyecto_flujo</field>
+        <field name="model">servicio.cotizacion</field>
+        <field name="inherit_id" ref="gestion_servicios.view_servicio_cotizacion_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_enviar_administracion" type="object"
+                        string="Enviar a Administración" icon="send" class="btn-success"
+                        invisible="x_venta_nombre or not id"
+                        confirm="Se enviará a Administración para que la revise y le ponga precios. ¿Continuar?"/>
+                <button name="action_tecnico_confirma" type="object"
+                        string="Todo bien" icon="check" class="btn-success"
+                        invisible="x_venta_revision != 'tecnico'"/>
+                <button name="action_tecnico_corregir" type="object"
+                        string="Hay que corregir" icon="edit"
+                        invisible="x_venta_revision != 'tecnico'"/>
+            </xpath>
+            <xpath expr="//sheet/*[1]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_ver_ventas" type="object" class="oe_stat_button"
+                            icon="fa-usd" invisible="not x_venta_count"
+                            groups="sales_team.group_sale_salesman">
+                        <field name="x_venta_count" widget="statinfo" string="Cotizaciones"/>
+                    </button>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='customer_id']" position="after">
+                <field name="x_inspeccion_id" options="{'no_create': True}"
+                       placeholder="La inspección donde se encontraron las fallas"/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <field name="x_venta_revision" invisible="1"/>
+                <div class="alert alert-info" role="status" invisible="not x_venta_nombre or x_venta_revision == 'tecnico'">
+                    Cotización <b><field name="x_venta_nombre" readonly="1" class="d-inline"/></b>:
+                    <span invisible="x_venta_revision != 'admin'">Administración la está revisando.</span>
+                    <span invisible="x_venta_revision != 'lista'">ya confirmada. Estado: <field name="x_venta_estado" readonly="1" class="d-inline"/>.</span>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="x_venta_revision != 'tecnico'">
+                    <b>Administración revisó la cotización y le puso precios.</b>
+                    Revisa que esté bien. Si todo está correcto, da clic en <b>Todo bien</b>.
+                    Si falta algo, escríbelo abajo y da clic en <b>Hay que corregir</b>.
+                </div>
+                <group invisible="x_venta_revision != 'tecnico'">
+                    <field name="x_venta_resumen" nolabel="1" colspan="2" readonly="1"/>
+                    <field name="x_comentario_tecnico" colspan="2"
+                           placeholder="Ej. Faltan 2 detectores de humo y el cable de 50 m"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_servicio_cotizacion_list_flujo" model="ir.ui.view">
+        <field name="name">servicio.cotizacion.list.proyecto_flujo</field>
+        <field name="model">servicio.cotizacion</field>
+        <field name="inherit_id" ref="gestion_servicios.view_servicio_cotizacion_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='customer_id']" position="after">
+                <field name="x_inspeccion_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

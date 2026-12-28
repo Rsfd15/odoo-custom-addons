@@ -30,3 +30,10 @@ TERMINO_POR_CONDICION = {
     "avances": "account.account_payment_term_30days",
     "contra_entrega": "account.account_payment_term_immediate",
 }
+
+# Revisión de la cotización cuando la elaboró un técnico
+REVISION = [
+    ("admin", "En revisión (Administración)"),
+    ("tecnico", "Esperando al técnico"),
+    ("lista", "Lista para el cliente"),
+]

@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_flujo_inspeccion_ventas,Ventas ve las inspecciones,servicio.inspeccion,sales_team.group_sale_salesman,r,
+access_flujo_solicitud_ventas,Ventas ve las solicitudes de cotización,servicio.cotizacion,sales_team.group_sale_salesman,r,
+access_flujo_solicitud_diag_ventas,Ventas ve los diagnósticos,servicio.cotizacion.diagnostico,sales_team.group_sale_salesman,r,
+access_flujo_solicitud_mat_ventas,Ventas ve el material,servicio.cotizacion.material,sales_team.group_sale_salesman,r,

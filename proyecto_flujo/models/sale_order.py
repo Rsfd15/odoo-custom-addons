@@ -1,10 +1,13 @@
 from markupsafe import Markup
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools.misc import format_amount
 
 from .selecciones import (
     CONDICIONES_PAGO,
     PREPAGO_POR_CONDICION,
+    REVISION,
     TERMINO_POR_CONDICION,
     TIPOS_SERVICIO,
 )
@@ -49,6 +52,45 @@ class SaleOrder(models.Model):
         readonly=True,
         copy=False,
     )
+    # --- Ligas con Gestión de servicio ---
+    x_solicitud_id = fields.Many2one(
+        "servicio.cotizacion",
+        string="Solicitud de cotización",
+        tracking=True,
+        copy=False,
+        index="btree_not_null",
+        domain="[('customer_id', 'child_of', x_empresa_id)]",
+        help="La solicitud del técnico de la que sale esta cotización.",
+    )
+    x_inspeccion_id = fields.Many2one(
+        "servicio.inspeccion",
+        string="Inspección",
+        compute="_compute_x_inspeccion_id",
+        store=True,
+        readonly=False,
+        tracking=True,
+        copy=False,
+        index="btree_not_null",
+        domain="[('customer_id', 'child_of', x_empresa_id)]",
+        help="La inspección en la que se encontraron las fallas.",
+    )
+    x_tecnico_id = fields.Many2one(related="x_solicitud_id.technician_id", string="Técnico")
+    x_comentario_tecnico = fields.Text(related="x_solicitud_id.x_comentario_tecnico", string="Comentario del técnico")
+    x_requiere_tecnico = fields.Boolean(
+        string="La elaboró un técnico",
+        readonly=True,
+        copy=False,
+        help="Si la cotización salió de una solicitud enviada por un técnico, "
+        "él confirma que está bien antes de mandarla al cliente.",
+    )
+    x_revision = fields.Selection(
+        REVISION,
+        string="Revisión",
+        default="lista",
+        required=True,
+        copy=False,
+        tracking=True,
+    )
     x_proyecto_principal_id = fields.Many2one(
         "project.project",
         string="Subproyecto de",
@@ -86,6 +128,83 @@ class SaleOrder(models.Model):
         for order in self:
             if order.partner_id and order.partner_id == order.partner_id.commercial_partner_id:
                 order.partner_shipping_id = order.partner_id
+
+    @api.depends("x_solicitud_id")
+    def _compute_x_inspeccion_id(self):
+        for order in self:
+            if order.x_solicitud_id.x_inspeccion_id:
+                order.x_inspeccion_id = order.x_solicitud_id.x_inspeccion_id
+
+    # --- Ida y vuelta con el técnico ---
+
+    def action_enviar_tecnico(self):
+        """Administración ya revisó y puso precios: el técnico confirma."""
+        tipo = self.env.ref("proyecto_flujo.mail_act_confirmar_tecnico")
+        for order in self:
+            if not (order.x_requiere_tecnico and order.x_revision == "admin" and order.x_solicitud_id):
+                raise UserError("Esta cotización no está esperando la revisión de Administración.")
+            order.x_revision = "tecnico"
+            order.activity_feedback(["proyecto_flujo.mail_act_revisar_cotizacion"])
+            solicitud = order.x_solicitud_id.sudo()
+            solicitud.activity_schedule(
+                activity_type_id=tipo.id,
+                summary="Confirmar cotización %s" % order.name,
+                note=Markup("Administración revisó la cotización %s (total %s). "
+                            "Revisa que esté bien y da clic en \"Todo bien\" o \"Hay que corregir\".") % (
+                    order.name, format_amount(order.env, order.amount_total, order.currency_id)),
+                user_id=solicitud.technician_id.id,
+            )
+            solicitud.message_post(body=Markup("Administración te envió la cotización <b>%s</b> para que la confirmes.") % order.name)
+        return True
+
+    def _flujo_puede_enviarse(self):
+        self.ensure_one()
+        return not self.x_requiere_tecnico or self.x_revision == "lista"
+
+    def action_quotation_send(self):
+        for order in self:
+            if order.state in ("draft", "sent") and not order._flujo_puede_enviarse():
+                raise UserError(
+                    "La cotización %s la elaboró un técnico: primero envíasela para que confirme "
+                    "y espera su respuesta." % order.name
+                )
+        return super().action_quotation_send()
+
+    def action_quotation_sent(self):
+        res = super().action_quotation_sent()
+        self.activity_feedback(["proyecto_flujo.mail_act_revisar_cotizacion"])
+        return res
+
+    def _flujo_resumen_html(self):
+        """La cotización en una tabla sencilla, para que el técnico la vea."""
+        self.ensure_one()
+        filas = []
+        for line in self.order_line.filtered(lambda l: not l.is_downpayment):
+            texto = line.label or line.name or ""
+            if line.display_type in ("line_section", "line_subsection"):
+                filas.append(Markup('<tr><td colspan="4" style="background:#fbe5d6;font-weight:bold;padding:4px">%s</td></tr>') % texto)
+            elif line.display_type == "line_note":
+                filas.append(Markup('<tr><td colspan="4" style="font-style:italic;padding:4px;white-space:pre-wrap">%s</td></tr>') % texto)
+            else:
+                filas.append(Markup(
+                    '<tr><td style="padding:4px;white-space:pre-wrap">%s</td><td style="text-align:right;padding:4px">%s</td>'
+                    '<td style="text-align:right;padding:4px">%s</td><td style="text-align:right;padding:4px">%s</td></tr>'
+                ) % (
+                    texto,
+                    "%g" % line.product_uom_qty,
+                    format_amount(self.env, line.price_unit, self.currency_id),
+                    format_amount(self.env, line.price_subtotal, self.currency_id),
+                ))
+        encabezado = Markup(
+            '<table style="width:100%;border-collapse:collapse" border="1">'
+            '<tr style="background:#e36c0a;color:#fff"><th style="padding:4px">Descripción</th>'
+            '<th style="padding:4px;text-align:right">Cantidad</th><th style="padding:4px;text-align:right">Precio</th>'
+            '<th style="padding:4px;text-align:right">Importe</th></tr>'
+        )
+        total = Markup('<tr><td colspan="3" style="text-align:right;padding:4px"><b>Total</b></td>'
+                       '<td style="text-align:right;padding:4px"><b>%s</b></td></tr></table>') % format_amount(
+            self.env, self.amount_total, self.currency_id)
+        return encabezado + Markup("").join(filas) + total
 
     @api.depends("company_id")
     def _compute_require_signature(self):
@@ -147,6 +266,8 @@ class SaleOrder(models.Model):
             "x_tipo_servicio": self.x_tipo_servicio,
             "x_condicion_pago": self.x_condicion_pago,
             "x_proyecto_principal_id": self.x_proyecto_principal_id.id,
+            "x_solicitud_id": self.x_solicitud_id.id,
+            "x_inspeccion_id": self.x_inspeccion_id.id,
             "x_sucursal_id": sucursal.id if sucursal and sucursal != self.partner_id else False,
         }
 

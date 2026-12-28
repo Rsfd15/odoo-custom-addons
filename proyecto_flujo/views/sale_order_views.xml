@@ -9,7 +9,12 @@
             <!-- ===== Botones: solo "Enviar por correo" y "Descargar PDF" ===== -->
             <xpath expr="//button[@id='quotation_send_primary']" position="attributes">
                 <attribute name="string">Enviar por correo</attribute>
-                <attribute name="invisible">state not in ('draft', 'sent')</attribute>
+                <attribute name="invisible">state not in ('draft', 'sent') or (x_requiere_tecnico and x_revision != 'lista')</attribute>
+            </xpath>
+            <xpath expr="//button[@id='quotation_send_primary']" position="before">
+                <button name="action_enviar_tecnico" type="object"
+                        string="Enviar al técnico para confirmar" class="btn-primary"
+                        invisible="state not in ('draft', 'sent') or not x_requiere_tecnico or x_revision != 'admin'"/>
             </xpath>
             <xpath expr="//button[@id='quotation_send']" position="attributes">
                 <attribute name="invisible">1</attribute>
@@ -32,6 +37,24 @@
                 <attribute name="groups">base.group_no_one</attribute>
             </xpath>
 
+            <!-- ===== Revisión con el técnico ===== -->
+            <xpath expr="//sheet" position="before">
+                <field name="x_requiere_tecnico" invisible="1"/>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not x_requiere_tecnico or x_revision != 'admin' or state not in ('draft', 'sent')">
+                    <b>Cotización del técnico <field name="x_tecnico_id" readonly="1" class="d-inline" options="{'no_open': True}"/>.</b>
+                    Revisa, corrige y pon precios; después da clic en <b>Enviar al técnico para confirmar</b>.
+                    <div invisible="not x_comentario_tecnico" class="mt-1">
+                        <b>El técnico pidió corregir:</b> <field name="x_comentario_tecnico" readonly="1" class="d-inline"/>
+                    </div>
+                </div>
+                <div class="alert alert-info mb-0" role="status"
+                     invisible="x_revision != 'tecnico' or state not in ('draft', 'sent')">
+                    Esperando que <field name="x_tecnico_id" readonly="1" class="d-inline" options="{'no_open': True}"/>
+                    confirme que la cotización está bien.
+                </div>
+            </xpath>
+
             <!-- ===== Aviso: el cliente ya la abrió ===== -->
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-success mb-0 text-center" role="status"
@@ -51,6 +74,12 @@
                 <field name="x_empresa_id" invisible="1"/>
                 <field name="x_nombre_proyecto"
                        placeholder="Ej. Instalación de cámaras planta norte"
+                       readonly="state in ['cancel', 'sale']"/>
+                <field name="x_solicitud_id" options="{'no_create': True}"
+                       placeholder="Solicitud del técnico (si la hay)"
+                       readonly="state in ['cancel', 'sale'] or x_requiere_tecnico"/>
+                <field name="x_inspeccion_id" options="{'no_create': True}"
+                       placeholder="Inspección donde se encontraron las fallas"
                        readonly="state in ['cancel', 'sale']"/>
                 <field name="x_proyecto_principal_id"
                        placeholder="Solo si es parte de otro proyecto del cliente"
@@ -111,6 +140,9 @@
         <field name="inherit_id" ref="sale.view_quotation_tree"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='state']" position="before">
+                <field name="x_revision" string="Revisión" optional="show" widget="badge"
+                       decoration-warning="x_revision == 'admin'" decoration-info="x_revision == 'tecnico'"
+                       invisible="state not in ('draft', 'sent') or x_revision == 'lista'"/>
                 <field name="x_visto_cliente" string="Vista por el cliente" optional="show"
  invisible="state not in ('draft', 'sent')"/>
             </xpath>
@@ -124,7 +156,14 @@
         <field name="arch" type="xml">
             <xpath expr="//search" position="inside">
                 <field name="x_nombre_proyecto"/>
+                <field name="x_solicitud_id"/>
+                <field name="x_inspeccion_id"/>
                 <field name="x_proyecto_principal_id"/>
+                <separator/>
+                <filter string="Por revisar (técnico)" name="por_revisar"
+                        domain="[('x_revision', '=', 'admin'), ('state', 'in', ('draft', 'sent'))]"/>
+                <filter string="Esperando al técnico" name="esperando_tecnico"
+                        domain="[('x_revision', '=', 'tecnico'), ('state', 'in', ('draft', 'sent'))]"/>
                 <separator/>
                 <filter string="Vistas por el cliente" name="vistas"
                         domain="[('x_visto_cliente', '!=', False), ('state', 'in', ('draft', 'sent'))]"/>
