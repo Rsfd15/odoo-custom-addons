@@ -39,9 +39,18 @@
                     <button name="action_send_email" type="object"
                             string="Enviar por correo" icon="mail" class="btn-primary"
                             invisible="state != 'done'"/>
+                    <button name="action_crear_solicitud" type="object"
+                            string="Crear solicitud de cotización" icon="request_quote"
+                            invisible="state == 'draft' or not id"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_ver_solicitudes" type="object" class="oe_stat_button"
+                                icon="fa-file-text-o" invisible="not x_solicitud_count">
+                            <field name="x_solicitud_count" widget="statinfo" string="Solicitudes"/>
+                        </button>
+                    </div>
                     <group>
                         <field name="section" widget="selection"/>
                         <field name="name" readonly="1"/>
