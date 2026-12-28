@@ -7,6 +7,7 @@
                 <field name="name"/>
                 <field name="request_date"/>
                 <field name="customer_id"/>
+                <field name="x_inspeccion_id" optional="show"/>
                 <field name="zone"/>
                 <field name="technician_id"/>
                 <field name="supply_option"/>
@@ -40,6 +41,8 @@
                             <field name="reference_note" string="Añadir nota"/>
                             <field name="request_date"/>
                             <field name="customer_id"/>
+                            <field name="x_inspeccion_id" options="{'no_create': True}"
+                                   placeholder="El mantto prev donde se encontraron las fallas"/>
                             <field name="customer_phone" widget="phone"/>
                             <field name="zone"/>
                             <field name="location" class="o_geo_location" placeholder="Toca aquí para detectar tu ubicación"/>
@@ -108,5 +111,5 @@
 
     <menuitem id="menu_servicio_cotizacion" name="SOLICITUD DE COTIZACIÓN"
               parent="menu_gestion_servicios_root"
-              action="action_servicio_cotizacion" sequence="30"/>
+              action="action_servicio_cotizacion" sequence="20"/>
 </odoo>

@@ -15,11 +15,11 @@
     </record>
 
     <record id="action_report_inspeccion" model="ir.actions.report">
-        <field name="name">Reporte de inspección</field>
+        <field name="name">Mantto prev</field>
         <field name="model">servicio.inspeccion</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">gestion_servicios.report_inspeccion_document</field>
-        <field name="print_report_name">'Inspeccion-%s' % (object.name or 'reporte')</field>
+        <field name="print_report_name">'Mantto-Prev-%s' % (object.name or 'reporte')</field>
         <field name="paperformat_id" ref="paperformat_inspeccion"/>
     </record>
 
@@ -178,7 +178,7 @@
                         .sig-img { max-width: 100%; max-height: 35mm; }
                     </style>
 
-                    <div class="insp-title">REPORTE DE INSPECCIÓN DE SERVICIO</div>
+                    <div class="insp-title">REPORTE DE MANTENIMIENTO PREVENTIVO</div>
                     <div>
                         Número de reporte: <strong><span t-field="o.name"/></strong>
                     </div>

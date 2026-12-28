@@ -6,7 +6,7 @@ from .inspeccion import _pdf_download_action
 class ServicioCorrectivo(models.Model):
     _name = "servicio.correctivo"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _description = "Reporte de servicio"
+    _description = "Mantto correctivo"
     _order = "report_date desc, id desc"
 
     name = fields.Char(
@@ -19,6 +19,13 @@ class ServicioCorrectivo(models.Model):
         string="Fecha", default=fields.Date.context_today, required=True)
     work_name = fields.Char(string="Nombre de la obra", required=True)
     customer_id = fields.Many2one("res.partner", string="Empresa", required=True)
+    x_inspeccion_id = fields.Many2one(
+        "servicio.inspeccion",
+        string="Mantto prev de origen",
+        tracking=True,
+        index="btree_not_null",
+        help="El mantto prev del que viene este mantto correctivo.",
+    )
     supervisor_id = fields.Many2one(
         "res.users", string="Supervisor", default=lambda self: self.env.user, required=True
     )
@@ -38,6 +45,16 @@ class ServicioCorrectivo(models.Model):
     report_received_by = fields.Char(string="Reporte recibido por")
     report_received_signature = fields.Binary(
         string="Firma de quien recibe", attachment=True, copy=False)
+
+    @api.onchange("x_inspeccion_id")
+    def _onchange_x_inspeccion_id(self):
+        """Al elegir la inspección, llena la empresa y la dirección si están vacías."""
+        inspeccion = self.x_inspeccion_id
+        if inspeccion:
+            if not self.customer_id:
+                self.customer_id = inspeccion.customer_id
+            if not self.address:
+                self.address = inspeccion.location
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -86,7 +103,7 @@ class ServicioCorrectivo(models.Model):
 
 class ServicioCorrectivoLinea(models.Model):
     _name = "servicio.correctivo.linea"
-    _description = "Trabajo realizado en el reporte de servicio"
+    _description = "Trabajo realizado en el mantto correctivo"
     _order = "sequence, id"
 
     correctivo_id = fields.Many2one("servicio.correctivo", required=True, ondelete="cascade")

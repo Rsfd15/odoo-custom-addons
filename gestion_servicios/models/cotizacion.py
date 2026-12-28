@@ -34,6 +34,14 @@ class ServicioCotizacion(models.Model):
     request_date = fields.Date(
         string="Fecha", default=fields.Date.context_today, required=True)
     customer_id = fields.Many2one("res.partner", string="Cliente", required=True)
+    x_inspeccion_id = fields.Many2one(
+        "servicio.inspeccion",
+        string="Mantto prev de origen",
+        tracking=True,
+        index="btree_not_null",
+        domain="[('customer_id', '=', customer_id)]",
+        help="El mantto prev en el que se encontraron las fallas de esta solicitud.",
+    )
     customer_phone = fields.Char(
         string="Teléfono del cliente",
         compute="_compute_customer_phone",
