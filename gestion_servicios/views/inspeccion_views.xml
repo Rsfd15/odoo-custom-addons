@@ -50,6 +50,10 @@
                                 icon="fa-file-text-o" invisible="not x_solicitud_count">
                             <field name="x_solicitud_count" widget="statinfo" string="Solicitudes"/>
                         </button>
+                        <button name="action_ver_reportes" type="object" class="oe_stat_button"
+                                icon="fa-wrench" invisible="not x_reporte_count">
+                            <field name="x_reporte_count" widget="statinfo" string="Reportes"/>
+                        </button>
                     </div>
                     <group>
                         <field name="section" widget="selection"/>

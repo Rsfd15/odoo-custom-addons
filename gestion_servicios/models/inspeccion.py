@@ -422,6 +422,10 @@ class ServicioInspeccion(models.Model):
         "servicio.cotizacion", "x_inspeccion_id", string="Solicitudes de cotización"
     )
     x_solicitud_count = fields.Integer(compute="_compute_x_solicitud_count", string="Solicitudes")
+    x_reporte_ids = fields.One2many(
+        "servicio.correctivo", "x_inspeccion_id", string="Reportes de servicio"
+    )
+    x_reporte_count = fields.Integer(compute="_compute_x_solicitud_count", string="Reportes")
 
     # Un campo por cada barra desplegable de la sección 3
     item_panel_ids = fields.One2many(
@@ -599,6 +603,22 @@ class ServicioInspeccion(models.Model):
     def _compute_x_solicitud_count(self):
         for rec in self:
             rec.x_solicitud_count = len(rec.x_solicitud_ids)
+            rec.x_reporte_count = len(rec.x_reporte_ids)
+
+    def action_ver_reportes(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Reportes de servicio",
+            "res_model": "servicio.correctivo",
+            "view_mode": "list,form",
+            "domain": [("x_inspeccion_id", "=", self.id)],
+            "context": {
+                "default_x_inspeccion_id": self.id,
+                "default_customer_id": self.customer_id.id,
+                "default_address": self.location,
+            },
+        }
 
     def action_crear_solicitud(self):
         """El técnico genera la solicitud de cotización desde su inspección."""

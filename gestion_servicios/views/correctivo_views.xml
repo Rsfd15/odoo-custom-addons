@@ -8,6 +8,7 @@
                 <field name="report_date"/>
                 <field name="work_name"/>
                 <field name="customer_id"/>
+                <field name="x_inspeccion_id" optional="show"/>
                 <field name="supervisor_id"/>
             </list>
         </field>
@@ -32,6 +33,8 @@
                         <field name="work_name"/>
                         <field name="report_date"/>
                         <field name="customer_id"/>
+                        <field name="x_inspeccion_id" options="{'no_create': True}"
+                               placeholder="La inspección de la que viene este reporte"/>
                         <field name="supervisor_id" readonly="1" force_save="1"/>
                         <field name="address" class="o_geo_location" placeholder="Toca aquí para detectar tu ubicación"/>
                         <field name="requester"/>
