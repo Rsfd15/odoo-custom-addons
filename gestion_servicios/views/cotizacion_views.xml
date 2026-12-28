@@ -42,7 +42,7 @@
                             <field name="request_date"/>
                             <field name="customer_id"/>
                             <field name="x_inspeccion_id" options="{'no_create': True}"
-                                   placeholder="La inspección donde se encontraron las fallas"/>
+                                   placeholder="El mantto prev donde se encontraron las fallas"/>
                             <field name="customer_phone" widget="phone"/>
                             <field name="zone"/>
                             <field name="location" class="o_geo_location" placeholder="Toca aquí para detectar tu ubicación"/>

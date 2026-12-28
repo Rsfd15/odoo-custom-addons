@@ -6,7 +6,7 @@ from .inspeccion import _pdf_download_action
 class ServicioCorrectivo(models.Model):
     _name = "servicio.correctivo"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _description = "Reporte de servicio"
+    _description = "Mantto correctivo"
     _order = "report_date desc, id desc"
 
     name = fields.Char(
@@ -21,10 +21,10 @@ class ServicioCorrectivo(models.Model):
     customer_id = fields.Many2one("res.partner", string="Empresa", required=True)
     x_inspeccion_id = fields.Many2one(
         "servicio.inspeccion",
-        string="Inspección de origen",
+        string="Mantto prev de origen",
         tracking=True,
         index="btree_not_null",
-        help="La inspección de la que viene este reporte de servicio.",
+        help="El mantto prev del que viene este mantto correctivo.",
     )
     supervisor_id = fields.Many2one(
         "res.users", string="Supervisor", default=lambda self: self.env.user, required=True
@@ -103,7 +103,7 @@ class ServicioCorrectivo(models.Model):
 
 class ServicioCorrectivoLinea(models.Model):
     _name = "servicio.correctivo.linea"
-    _description = "Trabajo realizado en el reporte de servicio"
+    _description = "Trabajo realizado en el mantto correctivo"
     _order = "sequence, id"
 
     correctivo_id = fields.Many2one("servicio.correctivo", required=True, ondelete="cascade")

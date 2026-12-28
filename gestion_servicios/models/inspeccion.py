@@ -351,7 +351,7 @@ RATING_SELECTION = [
 class ServicioInspeccion(models.Model):
     _name = "servicio.inspeccion"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _description = "Reporte de inspección de servicios"
+    _description = "Mantto prev"
     _order = "create_date desc"
 
     name = fields.Char(
@@ -423,9 +423,9 @@ class ServicioInspeccion(models.Model):
     )
     x_solicitud_count = fields.Integer(compute="_compute_x_solicitud_count", string="Solicitudes")
     x_reporte_ids = fields.One2many(
-        "servicio.correctivo", "x_inspeccion_id", string="Reportes de servicio"
+        "servicio.correctivo", "x_inspeccion_id", string="Mantto correctivo"
     )
-    x_reporte_count = fields.Integer(compute="_compute_x_solicitud_count", string="Reportes")
+    x_reporte_count = fields.Integer(compute="_compute_x_solicitud_count", string="Mantto correctivo")
 
     # Un campo por cada barra desplegable de la sección 3
     item_panel_ids = fields.One2many(
@@ -609,7 +609,7 @@ class ServicioInspeccion(models.Model):
         self.ensure_one()
         return {
             "type": "ir.actions.act_window",
-            "name": "Reportes de servicio",
+            "name": "Mantto correctivo",
             "res_model": "servicio.correctivo",
             "view_mode": "list,form",
             "domain": [("x_inspeccion_id", "=", self.id)],

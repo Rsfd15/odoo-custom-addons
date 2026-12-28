@@ -2,7 +2,7 @@
 <odoo>
 
     <record id="paperformat_correctivo" model="report.paperformat">
-        <field name="name">Reporte de servicio (carta)</field>
+        <field name="name">Mantto correctivo (carta)</field>
         <field name="default" eval="False"/>
         <field name="format">Letter</field>
         <field name="orientation">Portrait</field>
@@ -15,11 +15,11 @@
     </record>
 
     <record id="action_report_correctivo" model="ir.actions.report">
-        <field name="name">Reporte de servicio</field>
+        <field name="name">Mantto correctivo</field>
         <field name="model">servicio.correctivo</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">gestion_servicios.report_correctivo_document</field>
-        <field name="print_report_name">'Reporte-Servicio-%s' % (object.name or 'reporte')</field>
+        <field name="print_report_name">'Mantto-Correctivo-%s' % (object.name or 'reporte')</field>
         <field name="paperformat_id" ref="paperformat_correctivo"/>
     </record>
 
@@ -69,7 +69,7 @@
                         .sig-img { max-width: 100%; max-height: 35mm; }
                     </style>
 
-                    <div class="corr-title">REPORTE DE SERVICIO</div>
+                    <div class="corr-title">REPORTE DE MANTENIMIENTO CORRECTIVO</div>
                     <table class="corr-kv">
                         <tr><th>NOMBRE DE LA OBRA</th><td><span t-field="o.work_name"/></td></tr>
                         <tr><th>No. DE REPORTE</th><td><span t-field="o.name"/></td></tr>

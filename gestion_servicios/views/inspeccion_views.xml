@@ -52,7 +52,7 @@
                         </button>
                         <button name="action_ver_reportes" type="object" class="oe_stat_button"
                                 icon="fa-wrench" invisible="not x_reporte_count">
-                            <field name="x_reporte_count" widget="statinfo" string="Reportes"/>
+                            <field name="x_reporte_count" widget="statinfo" string="Mantto correctivo"/>
                         </button>
                     </div>
                     <group>
