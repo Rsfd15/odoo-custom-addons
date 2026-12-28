@@ -351,7 +351,7 @@ RATING_SELECTION = [
 class ServicioInspeccion(models.Model):
     _name = "servicio.inspeccion"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _description = "Reporte de inspección de servicios"
+    _description = "Mantto prev"
     _order = "create_date desc"
 
     name = fields.Char(
@@ -418,6 +418,14 @@ class ServicioInspeccion(models.Model):
     inspection_item_ids = fields.One2many(
         "servicio.inspeccion.item", "inspection_id", string="Respuestas de inspección", copy=True
     )
+    x_solicitud_ids = fields.One2many(
+        "servicio.cotizacion", "x_inspeccion_id", string="Solicitudes de cotización"
+    )
+    x_solicitud_count = fields.Integer(compute="_compute_x_solicitud_count", string="Solicitudes")
+    x_reporte_ids = fields.One2many(
+        "servicio.correctivo", "x_inspeccion_id", string="Mantto correctivo"
+    )
+    x_reporte_count = fields.Integer(compute="_compute_x_solicitud_count", string="Cantidad de mantto correctivo")
 
     # Un campo por cada barra desplegable de la sección 3
     item_panel_ids = fields.One2many(
@@ -589,6 +597,58 @@ class ServicioInspeccion(models.Model):
             },
         }
 
+
+    # --- Liga Inspección → Solicitud de cotización ---
+
+    def _compute_x_solicitud_count(self):
+        for rec in self:
+            rec.x_solicitud_count = len(rec.x_solicitud_ids)
+            rec.x_reporte_count = len(rec.x_reporte_ids)
+
+    def action_ver_reportes(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Mantto correctivo",
+            "res_model": "servicio.correctivo",
+            "view_mode": "list,form",
+            "domain": [("x_inspeccion_id", "=", self.id)],
+            "context": {
+                "default_x_inspeccion_id": self.id,
+                "default_customer_id": self.customer_id.id,
+                "default_address": self.location,
+            },
+        }
+
+    def action_crear_solicitud(self):
+        """El técnico genera la solicitud de cotización desde su inspección."""
+        self.ensure_one()
+        solicitud = self.env["servicio.cotizacion"].create({
+            "x_inspeccion_id": self.id,
+            "customer_id": self.customer_id.id,
+            "location": self.location,
+            "customer_contact": self.customer_representative,
+            "reference_type": "preventive",
+            "technician_id": self.env.user.id,
+        })
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "servicio.cotizacion",
+            "res_id": solicitud.id,
+            "view_mode": "form",
+            "views": [(False, "form")],
+        }
+
+    def action_ver_solicitudes(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Solicitudes de cotización",
+            "res_model": "servicio.cotizacion",
+            "view_mode": "list,form",
+            "domain": [("x_inspeccion_id", "=", self.id)],
+            "context": {"default_x_inspeccion_id": self.id, "default_customer_id": self.customer_id.id},
+        }
 
 class ServicioInspeccionItem(models.Model):
     _name = "servicio.inspeccion.item"

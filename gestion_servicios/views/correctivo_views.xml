@@ -3,11 +3,12 @@
         <field name="name">servicio.correctivo.list</field>
         <field name="model">servicio.correctivo</field>
         <field name="arch" type="xml">
-            <list string="Reportes de servicio">
+            <list string="Mantto correctivo">
                 <field name="name"/>
                 <field name="report_date"/>
                 <field name="work_name"/>
                 <field name="customer_id"/>
+                <field name="x_inspeccion_id" optional="show"/>
                 <field name="supervisor_id"/>
             </list>
         </field>
@@ -17,7 +18,7 @@
         <field name="name">servicio.correctivo.form</field>
         <field name="model">servicio.correctivo</field>
         <field name="arch" type="xml">
-            <form string="Reporte de servicio">
+            <form string="Mantto correctivo">
                 <header>
                     <button name="action_download_report" type="object"
                             string="Descargar PDF" icon="download" class="btn-primary"/>
@@ -32,6 +33,8 @@
                         <field name="work_name"/>
                         <field name="report_date"/>
                         <field name="customer_id"/>
+                        <field name="x_inspeccion_id" options="{'no_create': True}"
+                               placeholder="El mantto prev del que viene este reporte"/>
                         <field name="supervisor_id" readonly="1" force_save="1"/>
                         <field name="address" class="o_geo_location" placeholder="Toca aquí para detectar tu ubicación"/>
                         <field name="requester"/>
@@ -70,12 +73,12 @@
     </record>
 
     <record id="action_servicio_correctivo" model="ir.actions.act_window">
-        <field name="name">Reportes de servicio</field>
+        <field name="name">Mantto correctivo</field>
         <field name="res_model">servicio.correctivo</field>
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="menu_servicio_correctivo" name="REPORTE DE SERVICIO"
+    <menuitem id="menu_servicio_correctivo" name="MANTTO CORRECTIVO"
               parent="menu_gestion_servicios_root"
-              action="action_servicio_correctivo" sequence="20"/>
+              action="action_servicio_correctivo" sequence="30"/>
 </odoo>
