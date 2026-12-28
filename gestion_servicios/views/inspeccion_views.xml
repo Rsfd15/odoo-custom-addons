@@ -3,7 +3,7 @@
         <field name="name">servicio.inspeccion.list</field>
         <field name="model">servicio.inspeccion</field>
         <field name="arch" type="xml">
-            <list string="Inspecciones de servicio">
+            <list string="Mantto prev">
                 <field name="name"/>
                 <field name="customer_id"/>
                 <field name="inspection_date"/>
@@ -18,7 +18,7 @@
         <field name="name">servicio.inspeccion.form</field>
         <field name="model">servicio.inspeccion</field>
         <field name="arch" type="xml">
-            <form string="Inspección de servicio">
+            <form string="Mantto prev">
                 <header>
                     <button name="action_previous_section" type="object"
                             string="Anterior" icon="arrow_back"
@@ -746,13 +746,13 @@
     </record>
 
     <record id="action_servicio_inspeccion" model="ir.actions.act_window">
-        <field name="name">Inspecciones de servicio</field>
+        <field name="name">Mantto prev</field>
         <field name="res_model">servicio.inspeccion</field>
         <field name="view_mode">list,form</field>
     </record>
 
     <menuitem id="menu_gestion_servicios_root" name="Gestión de servicios" sequence="10"/>
-    <menuitem id="menu_servicio_inspeccion" name="INSPECCIONES"
+    <menuitem id="menu_servicio_inspeccion" name="MANTTO PREV"
               parent="menu_gestion_servicios_root"
               action="action_servicio_inspeccion" sequence="10"/>
 </odoo>
