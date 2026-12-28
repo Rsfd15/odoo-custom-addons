@@ -24,6 +24,7 @@
     </record>
     <record id="project_plantilla_tarea_compra" model="project.task">
         <field name="name">Comprar material</field>
+        <field name="x_rol">compra</field>
         <field name="project_id" ref="project_plantilla_servicio"/>
         <field name="stage_id" ref="task_etapa_por_hacer"/>
         <field name="user_ids" eval="[Command.clear()]"/>
@@ -31,6 +32,7 @@
     </record>
     <record id="project_plantilla_tarea_servicio" model="project.task">
         <field name="name">Servicio</field>
+        <field name="x_rol">servicio</field>
         <field name="project_id" ref="project_plantilla_servicio"/>
         <field name="stage_id" ref="task_etapa_por_hacer"/>
         <field name="user_ids" eval="[Command.clear()]"/>

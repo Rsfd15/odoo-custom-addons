@@ -5,4 +5,16 @@
         <field name="comment">Recibe los avisos cuando un cliente acepta una cotización. Incluye Ventas y Proyecto como administrador.</field>
         <field name="implied_ids" eval="[Command.link(ref('base.group_user')), Command.link(ref('sales_team.group_sale_manager')), Command.link(ref('project.group_project_manager'))]"/>
     </record>
+
+    <record id="group_flujo_logistica" model="res.groups">
+        <field name="name">Flujo de proyectos: Logística</field>
+        <field name="comment">Recibe el aviso de comprar material cuando el pago ya está, y marca "Material listo".</field>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user')), Command.link(ref('project.group_project_user'))]"/>
+    </record>
+
+    <record id="group_flujo_tecnico" model="res.groups">
+        <field name="name">Flujo de proyectos: Técnico</field>
+        <field name="comment">Puede abrir sus tareas del proyecto y recibe el aviso cuando el material está listo.</field>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user')), Command.link(ref('project.group_project_user'))]"/>
+    </record>
 </odoo>

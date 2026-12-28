@@ -252,8 +252,21 @@ class SaleOrder(models.Model):
     def _action_confirm(self):
         res = super()._action_confirm()
         self._flujo_crear_proyectos()
+        self._flujo_preparar_proyectos()
         self._avisar_administracion()
         return res
+
+    def _flujo_preparar_proyectos(self):
+        """Asigna el técnico de la solicitud a la tarea Servicio y arranca la compra."""
+        Proyecto = self.env["project.project"].sudo()
+        for order in self.sudo():
+            proyectos = order.project_ids | Proyecto.search([("reinvoiced_sale_order_id", "=", order.id)])
+            for proyecto in proyectos:
+                tecnico = order.x_solicitud_id.technician_id
+                servicio = proyecto._flujo_tarea("servicio")
+                if tecnico and servicio and not servicio.user_ids:
+                    servicio.user_ids = tecnico
+                proyecto._flujo_iniciar_compra()
 
     # --- El proyecto se crea siempre al aceptar, venda lo que venda ---
 
@@ -304,6 +317,8 @@ class SaleOrder(models.Model):
             else:
                 proyecto = order.env["project.project"].create(valores)
             proyecto.reinvoiced_sale_order_id = order
+        # project_ids se calcula y pudo quedar guardado vacío antes de crear el proyecto
+        self.invalidate_recordset(["project_ids", "project_count"])
 
     def _avisar_administracion(self):
         grupo = self.env.ref("proyecto_flujo.group_flujo_administracion", raise_if_not_found=False)

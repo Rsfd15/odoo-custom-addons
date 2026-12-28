@@ -5,6 +5,17 @@
         <field name="model">project.project</field>
         <field name="inherit_id" ref="project.edit_project"/>
         <field name="arch" type="xml">
+            <!-- Etapa de la compra y botones de Administración / Logística -->
+            <xpath expr="//header" position="inside">
+                <button name="action_liberar_compra" type="object" string="Liberar compra"
+                        class="btn-secondary" invisible="x_etapa_compra != 'espera_pago'"
+                        groups="proyecto_flujo.group_flujo_administracion"
+                        confirm="Se avisará a Logística para comprar aunque el anticipo no esté registrado en Odoo. ¿Continuar?"/>
+                <button name="action_material_listo" type="object" string="Material listo"
+                        class="btn-primary" invisible="x_etapa_compra != 'por_comprar'"
+                        groups="proyecto_flujo.group_flujo_administracion,proyecto_flujo.group_flujo_logistica"/>
+                <field name="x_etapa_compra" widget="statusbar" invisible="not x_etapa_compra"/>
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_ver_subproyectos" type="object" class="oe_stat_button"
                         icon="fa-sitemap" invisible="not x_es_principal or is_template">
@@ -19,6 +30,14 @@
                 <field name="x_proyecto_principal_id" invisible="is_template"
                        placeholder="Vacío = es proyecto principal" options="{'no_create': True}"/>
                 <field name="x_sucursal_id" invisible="is_template" options="{'no_create': True}"/>
+                <field name="x_moneda_id" invisible="1"/>
+                <field name="x_total_venta" invisible="is_template or not x_etapa_compra"
+                       groups="proyecto_flujo.group_flujo_administracion"/>
+                <field name="x_anticipo_requerido" invisible="is_template or not x_etapa_compra or not x_anticipo_requerido"
+                       groups="proyecto_flujo.group_flujo_administracion"/>
+                <field name="x_pagado" invisible="is_template or not x_etapa_compra"
+                       decoration-success="x_pagado &gt;= x_anticipo_requerido" decoration-danger="x_pagado &lt; x_anticipo_requerido"
+                       groups="proyecto_flujo.group_flujo_administracion"/>
                 <field name="x_inspeccion_id" invisible="is_template or not x_inspeccion_id" readonly="1"
                        groups="sales_team.group_sale_salesman"/>
                 <field name="x_solicitud_id" invisible="is_template or not x_solicitud_id" readonly="1"
@@ -36,6 +55,10 @@
                 <field name="x_sucursal_id" optional="show"/>
                 <field name="x_tipo_servicio" optional="show"/>
                 <field name="x_proyecto_principal_id" optional="show"/>
+                <field name="x_etapa_compra" optional="show" widget="badge"
+                       decoration-warning="x_etapa_compra == 'espera_pago'"
+                       decoration-info="x_etapa_compra == 'por_comprar'"
+                       decoration-success="x_etapa_compra == 'material_listo'"/>
             </xpath>
         </field>
     </record>
@@ -56,6 +79,10 @@
                 <filter string="Proyectos principales" name="principales" domain="[('x_es_principal', '=', True)]"/>
                 <filter string="Subproyectos" name="subproyectos" domain="[('x_es_principal', '=', False)]"/>
                 <separator/>
+                <filter string="Esperando anticipo" name="espera_pago" domain="[('x_etapa_compra', '=', 'espera_pago')]"/>
+                <filter string="Por comprar" name="por_comprar" domain="[('x_etapa_compra', '=', 'por_comprar')]"/>
+                <filter string="Material listo" name="material_listo" domain="[('x_etapa_compra', '=', 'material_listo')]"/>
+                <separator/>
                 <filter string="Instalación" name="tipo_instalacion" domain="[('x_tipo_servicio', '=', 'instalacion')]"/>
                 <filter string="Mant. preventivo" name="tipo_preventivo" domain="[('x_tipo_servicio', '=', 'preventivo')]"/>
                 <filter string="Mant. correctivo" name="tipo_correctivo" domain="[('x_tipo_servicio', '=', 'correctivo')]"/>
@@ -65,6 +92,7 @@
                 <filter string="Empresa" name="group_empresa" context="{'group_by': 'x_empresa_id'}"/>
                 <filter string="Sucursal" name="group_sucursal" context="{'group_by': 'x_sucursal_id'}"/>
                 <filter string="Tipo de servicio" name="group_tipo" context="{'group_by': 'x_tipo_servicio'}"/>
+                <filter string="Etapa de la compra" name="group_etapa_compra" context="{'group_by': 'x_etapa_compra'}"/>
                 <filter string="Proyecto principal" name="group_principal" context="{'group_by': 'x_proyecto_principal_id'}"/>
             </xpath>
         </field>

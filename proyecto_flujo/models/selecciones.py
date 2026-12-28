@@ -37,3 +37,17 @@ REVISION = [
     ("tecnico", "Esperando al técnico"),
     ("lista", "Lista para el cliente"),
 ]
+
+# Etapa de la compra en el proyecto
+ETAPAS_COMPRA = [
+    ("espera_pago", "Esperando anticipo"),
+    ("por_comprar", "Por comprar"),
+    ("material_listo", "Material listo"),
+]
+
+# Papel de cada tarea de la plantilla
+ROLES_TAREA = [
+    ("compra", "Compra de material"),
+    ("servicio", "Servicio"),
+]
+NOMBRE_POR_ROL = {"compra": "Comprar material", "servicio": "Servicio"}
