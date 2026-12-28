@@ -111,5 +111,5 @@
 
     <menuitem id="menu_servicio_cotizacion" name="SOLICITUD DE COTIZACIÓN"
               parent="menu_gestion_servicios_root"
-              action="action_servicio_cotizacion" sequence="30"/>
+              action="action_servicio_cotizacion" sequence="20"/>
 </odoo>

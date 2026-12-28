@@ -80,5 +80,5 @@
 
     <menuitem id="menu_servicio_correctivo" name="MANTTO CORRECTIVO"
               parent="menu_gestion_servicios_root"
-              action="action_servicio_correctivo" sequence="20"/>
+              action="action_servicio_correctivo" sequence="30"/>
 </odoo>
