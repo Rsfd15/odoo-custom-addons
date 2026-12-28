@@ -79,7 +79,7 @@
                        placeholder="Solicitud del técnico (si la hay)"
                        readonly="state in ['cancel', 'sale'] or x_requiere_tecnico"/>
                 <field name="x_inspeccion_id" options="{'no_create': True}"
-                       placeholder="Inspección donde se encontraron las fallas"
+                       placeholder="Mantto prev donde se encontraron las fallas"
                        readonly="state in ['cancel', 'sale']"/>
                 <field name="x_proyecto_principal_id"
                        placeholder="Solo si es parte de otro proyecto del cliente"

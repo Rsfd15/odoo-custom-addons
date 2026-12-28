@@ -64,7 +64,7 @@ class SaleOrder(models.Model):
     )
     x_inspeccion_id = fields.Many2one(
         "servicio.inspeccion",
-        string="Inspección",
+        string="Mantto prev",
         compute="_compute_x_inspeccion_id",
         store=True,
         readonly=False,
@@ -72,7 +72,7 @@ class SaleOrder(models.Model):
         copy=False,
         index="btree_not_null",
         domain="[('customer_id', 'child_of', x_empresa_id)]",
-        help="La inspección en la que se encontraron las fallas.",
+        help="El mantto prev en el que se encontraron las fallas.",
     )
     x_tecnico_id = fields.Many2one(related="x_solicitud_id.technician_id", string="Técnico")
     x_comentario_tecnico = fields.Text(related="x_solicitud_id.x_comentario_tecnico", string="Comentario del técnico")

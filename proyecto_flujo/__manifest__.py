@@ -1,7 +1,7 @@
 {
     "name": "Flujo de proyectos",
     "summary": "Cotización → pedido → proyecto y subproyectos por sucursal",
-    "version": "20.0.1.3.0",
+    "version": "20.0.1.4.0",
     "category": "Services/Project",
     "license": "LGPL-3",
     "author": "Tu empresa",

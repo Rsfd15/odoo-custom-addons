@@ -1,6 +1,6 @@
 """Ligas entre Gestión de servicio y Ventas.
 
-Inspección → Solicitud de cotización → Cotización (Ventas) → Proyecto.
+Mantto prev → Solicitud de cotización → Cotización (Ventas) → Proyecto.
 El técnico no necesita permisos de Ventas: todo lo que ve de la cotización
 se calcula aquí con sudo y como texto.
 """
@@ -22,44 +22,14 @@ def _usuarios_administracion(env):
 class ServicioInspeccion(models.Model):
     _inherit = "servicio.inspeccion"
 
-    x_solicitud_ids = fields.One2many("servicio.cotizacion", "x_inspeccion_id", string="Solicitudes de cotización")
-    x_solicitud_count = fields.Integer(compute="_compute_x_ligas", string="Solicitudes")
-    x_venta_count = fields.Integer(compute="_compute_x_ligas", string="Cotizaciones")
+    # Solicitudes, Mantto correctivo y "Crear solicitud" ya vienen en gestion_servicios;
+    # aquí solo se agregan las cotizaciones de Ventas.
+    x_venta_count = fields.Integer(compute="_compute_x_venta_count", string="Cotizaciones")
 
-    def _compute_x_ligas(self):
+    def _compute_x_venta_count(self):
+        Venta = self.env["sale.order"].sudo()
         for rec in self:
-            rec.x_solicitud_count = len(rec.x_solicitud_ids)
-            rec.x_venta_count = self.env["sale.order"].sudo().search_count([("x_inspeccion_id", "=", rec.id)]) if rec.id else 0
-
-    def action_crear_solicitud(self):
-        """El técnico genera la solicitud de cotización desde su inspección."""
-        self.ensure_one()
-        solicitud = self.env["servicio.cotizacion"].create({
-            "x_inspeccion_id": self.id,
-            "customer_id": self.customer_id.id,
-            "location": self.location,
-            "customer_contact": self.customer_representative,
-            "reference_type": "preventive",
-            "technician_id": self.env.user.id,
-        })
-        return {
-            "type": "ir.actions.act_window",
-            "res_model": "servicio.cotizacion",
-            "res_id": solicitud.id,
-            "view_mode": "form",
-            "views": [(False, "form")],
-        }
-
-    def action_ver_solicitudes(self):
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "name": "Solicitudes de cotización",
-            "res_model": "servicio.cotizacion",
-            "view_mode": "list,form",
-            "domain": [("x_inspeccion_id", "=", self.id)],
-            "context": {"default_x_inspeccion_id": self.id, "default_customer_id": self.customer_id.id},
-        }
+            rec.x_venta_count = Venta.search_count([("x_inspeccion_id", "=", rec.id)]) if rec.id else 0
 
     def action_ver_ventas(self):
         self.ensure_one()
@@ -75,14 +45,6 @@ class ServicioInspeccion(models.Model):
 class ServicioCotizacion(models.Model):
     _inherit = "servicio.cotizacion"
 
-    x_inspeccion_id = fields.Many2one(
-        "servicio.inspeccion",
-        string="Inspección de origen",
-        tracking=True,
-        index="btree_not_null",
-        domain="[('customer_id', '=', customer_id)]",
-        help="La inspección en la que se encontraron las fallas de esta solicitud.",
-    )
     x_comentario_tecnico = fields.Text(
         string="¿Qué hay que corregir?",
         help="Escribe aquí lo que Administración debe corregir y da clic en \"Hay que corregir\".",

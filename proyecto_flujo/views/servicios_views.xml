@@ -1,28 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- ===== Inspección: crear solicitud y ver lo que salió de ella ===== -->
+    <!-- ===== Mantto prev: botón de sus cotizaciones de Ventas ===== -->
     <record id="view_servicio_inspeccion_form_flujo" model="ir.ui.view">
         <field name="name">servicio.inspeccion.form.proyecto_flujo</field>
         <field name="model">servicio.inspeccion</field>
         <field name="inherit_id" ref="gestion_servicios.view_servicio_inspeccion_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//header/field[@name='state']" position="before">
-                <button name="action_crear_solicitud" type="object"
-                        string="Crear solicitud de cotización" icon="request_quote"
-                        invisible="state == 'draft' or not id"/>
-            </xpath>
-            <xpath expr="//sheet/*[1]" position="before">
-                <div class="oe_button_box" name="button_box">
-                    <button name="action_ver_solicitudes" type="object" class="oe_stat_button"
-                            icon="fa-file-text-o" invisible="not x_solicitud_count">
-                        <field name="x_solicitud_count" widget="statinfo" string="Solicitudes"/>
-                    </button>
-                    <button name="action_ver_ventas" type="object" class="oe_stat_button"
-                            icon="fa-usd" invisible="not x_venta_count"
-                            groups="sales_team.group_sale_salesman">
-                        <field name="x_venta_count" widget="statinfo" string="Cotizaciones"/>
-                    </button>
-                </div>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_ver_ventas" type="object" class="oe_stat_button"
+                        icon="fa-usd" invisible="not x_venta_count"
+                        groups="sales_team.group_sale_salesman">
+                    <field name="x_venta_count" widget="statinfo" string="Cotizaciones"/>
+                </button>
             </xpath>
         </field>
     </record>
@@ -54,10 +43,6 @@
                     </button>
                 </div>
             </xpath>
-            <xpath expr="//field[@name='customer_id']" position="after">
-                <field name="x_inspeccion_id" options="{'no_create': True}"
-                       placeholder="La inspección donde se encontraron las fallas"/>
-            </xpath>
             <xpath expr="//div[hasclass('oe_title')]" position="after">
                 <field name="x_venta_revision" invisible="1"/>
                 <div class="alert alert-info" role="status" invisible="not x_venta_nombre or x_venta_revision == 'tecnico'">
@@ -79,14 +64,4 @@
         </field>
     </record>
 
-    <record id="view_servicio_cotizacion_list_flujo" model="ir.ui.view">
-        <field name="name">servicio.cotizacion.list.proyecto_flujo</field>
-        <field name="model">servicio.cotizacion</field>
-        <field name="inherit_id" ref="gestion_servicios.view_servicio_cotizacion_list"/>
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='customer_id']" position="after">
-                <field name="x_inspeccion_id" optional="show"/>
-            </xpath>
-        </field>
-    </record>
 </odoo>
