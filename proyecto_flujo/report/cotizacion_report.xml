@@ -142,11 +142,11 @@
             <div class="flujo-sec">FORMA DE PAGO</div>
             <div class="flujo-box">
                 <span t-field="doc.x_condicion_pago"/>.
-                <t t-if="es_cotizacion and doc.prepayment_percent and doc.prepayment_percent &lt; 1">
-                    Anticipo para aceptar: <strong t-out="doc._get_prepayment_required_amount()" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
-                    (<t t-out="round(doc.prepayment_percent * 100)"/>%).
+                <t t-if="doc.x_anticipo_pct and doc.x_anticipo_pct &lt; 1">
+                    Anticipo: <strong t-out="doc.x_anticipo_monto" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+                    (<t t-out="round(doc.x_anticipo_pct * 100)"/>%) antes de iniciar.
                 </t>
-                <t t-if="es_cotizacion and doc.prepayment_percent == 1">Pago total al aceptar.</t>
+                <t t-if="doc.x_anticipo_pct == 1">Pago total antes de iniciar.</t>
             </div>
 
             <!-- 4. Términos -->

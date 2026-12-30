@@ -7,10 +7,10 @@
         <field name="arch" type="xml">
             <!-- Etapa de la compra y botones de Administración / Logística -->
             <xpath expr="//header" position="inside">
-                <button name="action_liberar_compra" type="object" string="Liberar compra"
-                        class="btn-secondary" invisible="x_etapa_compra != 'espera_pago'"
+                <button name="action_anticipo_recibido" type="object" string="Anticipo recibido"
+                        class="btn-primary" invisible="x_etapa_compra != 'espera_pago'"
                         groups="proyecto_flujo.group_flujo_administracion"
-                        confirm="Se avisará a Logística para comprar aunque el anticipo no esté registrado en Odoo. ¿Continuar?"/>
+                        confirm="¿Confirmas que ya se recibió el anticipo? Se avisará a Logística para comprar el material."/>
                 <button name="action_material_listo" type="object" string="Material listo"
                         class="btn-primary" invisible="x_etapa_compra != 'por_comprar'"
                         groups="proyecto_flujo.group_flujo_administracion,proyecto_flujo.group_flujo_logistica"/>
@@ -33,10 +33,11 @@
                 <field name="x_moneda_id" invisible="1"/>
                 <field name="x_total_venta" invisible="is_template or not x_etapa_compra"
                        groups="proyecto_flujo.group_flujo_administracion"/>
-                <field name="x_anticipo_requerido" invisible="is_template or not x_etapa_compra or not x_anticipo_requerido"
+                <field name="x_anticipo_requerido" string="Anticipo" invisible="is_template or not x_etapa_compra or not x_anticipo_requerido"
                        groups="proyecto_flujo.group_flujo_administracion"/>
-                <field name="x_pagado" invisible="is_template or not x_etapa_compra"
-                       decoration-success="x_pagado &gt;= x_anticipo_requerido" decoration-danger="x_pagado &lt; x_anticipo_requerido"
+                <field name="x_anticipo_confirmado_por" invisible="is_template or not x_anticipo_confirmado_el"
+                       options="{'no_open': True}" groups="proyecto_flujo.group_flujo_administracion"/>
+                <field name="x_anticipo_confirmado_el" invisible="is_template or not x_anticipo_confirmado_el"
                        groups="proyecto_flujo.group_flujo_administracion"/>
                 <field name="x_inspeccion_id" invisible="is_template or not x_inspeccion_id" readonly="1"
                        groups="sales_team.group_sale_salesman"/>

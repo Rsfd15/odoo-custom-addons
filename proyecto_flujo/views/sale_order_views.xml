@@ -12,6 +12,11 @@
                 <attribute name="invisible">state not in ('draft', 'sent') or (x_requiere_tecnico and x_revision != 'lista')</attribute>
             </xpath>
             <xpath expr="//button[@id='quotation_send_primary']" position="before">
+                <field name="x_espera_anticipo" invisible="1"/>
+                <button name="action_anticipo_recibido" type="object" string="Anticipo recibido"
+                        class="btn-primary" invisible="not x_espera_anticipo"
+                        groups="proyecto_flujo.group_flujo_administracion"
+                        confirm="¿Confirmas que ya se recibió el anticipo? Se avisará a Logística para comprar el material."/>
                 <button name="action_enviar_tecnico" type="object"
                         string="Enviar al técnico para confirmar" class="btn-primary"
                         invisible="state not in ('draft', 'sent') or not x_requiere_tecnico or x_revision != 'admin'"/>
@@ -94,6 +99,8 @@
             <xpath expr="//field[@name='payment_term_id']" position="before">
                 <field name="x_tipo_servicio" readonly="state in ['cancel', 'sale']"/>
                 <field name="x_condicion_pago" string="Forma de pago" readonly="state in ['cancel', 'sale']"/>
+                <field name="x_anticipo_pct" invisible="1"/>
+                <field name="x_anticipo_monto" invisible="not x_anticipo_pct"/>
             </xpath>
             <!-- El plazo lo pone solo la forma de pago -->
             <xpath expr="//field[@name='payment_term_id']" position="attributes">

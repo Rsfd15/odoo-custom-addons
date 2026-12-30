@@ -41,19 +41,19 @@ class TestFlujoPaso2(TransactionCase):
     def test_condicion_define_anticipo_y_termino(self):
         so = self._pedido()
         self.assertEqual(so.x_condicion_pago, "50_50")
-        self.assertEqual(so.prepayment_percent, 0.5)
+        self.assertEqual(so.x_anticipo_pct, 0.5)
         self.assertEqual(so.payment_term_id, self.t30)
 
         so.x_condicion_pago = "contado"
-        self.assertEqual(so.prepayment_percent, 1.0)
+        self.assertEqual(so.x_anticipo_pct, 1.0)
         self.assertEqual(so.payment_term_id, self.inmediato)
 
         so.x_condicion_pago = "credito_30"
-        self.assertEqual(so.prepayment_percent, 0.0)
+        self.assertEqual(so.x_anticipo_pct, 0.0)
         self.assertEqual(so.payment_term_id, self.t30)
 
         so.x_condicion_pago = "contra_entrega"
-        self.assertEqual(so.prepayment_percent, 0.0)
+        self.assertEqual(so.x_anticipo_pct, 0.0)
         self.assertEqual(so.payment_term_id, self.inmediato)
 
     def test_confirmar_crea_proyecto_y_avisa(self):
@@ -70,7 +70,7 @@ class TestFlujoPaso2(TransactionCase):
 
         actividad = so.activity_ids.filtered(lambda a: a.user_id == self.admin_user)
         self.assertEqual(len(actividad), 1, "Administración debe recibir un aviso")
-        self.assertEqual(actividad.summary, "Cliente aceptó: revisar anticipo")
+        self.assertEqual(actividad.summary, "Cliente aceptó: confirmar anticipo")
 
     def test_aviso_sin_anticipo(self):
         so = self._pedido(x_condicion_pago="credito_30")

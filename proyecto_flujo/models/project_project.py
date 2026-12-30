@@ -1,13 +1,9 @@
-import logging
-
 from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 from .selecciones import CONDICIONES_PAGO, ETAPAS_COMPRA, NOMBRE_POR_ROL, ROLES_TAREA, TIPOS_SERVICIO
-
-_logger = logging.getLogger(__name__)
 
 
 def _usuarios_grupo(env, xmlid):
@@ -63,7 +59,9 @@ class ProjectProject(models.Model):
     x_moneda_id = fields.Many2one(related="company_id.currency_id", string="Moneda")
     x_anticipo_requerido = fields.Monetary(
         compute="_compute_x_pagos", string="Anticipo requerido", currency_field="x_moneda_id")
-    x_pagado = fields.Monetary(compute="_compute_x_pagos", string="Pagado", currency_field="x_moneda_id")
+    x_anticipo_confirmado_el = fields.Datetime(string="Anticipo recibido el", readonly=True, copy=False, tracking=True)
+    x_anticipo_confirmado_por = fields.Many2one(
+        "res.users", string="Anticipo confirmado por", readonly=True, copy=False, tracking=True)
     x_total_venta = fields.Monetary(compute="_compute_x_pagos", string="Total vendido", currency_field="x_moneda_id")
     x_subproyecto_ids = fields.One2many("project.project", "x_proyecto_principal_id", string="Subproyectos")
     x_subproyecto_count = fields.Integer(compute="_compute_x_subproyecto_count", string="N.º de subproyectos")
@@ -130,39 +128,21 @@ class ProjectProject(models.Model):
         return self.sudo().reinvoiced_sale_order_id
 
     @staticmethod
-    def _flujo_pagado_de(pedido):
-        """Lo cobrado: pagos en línea del portal o facturas pagadas (lo mayor,
-        para no contar dos veces el mismo dinero)."""
-        if not pedido:
-            return 0.0
-        en_linea = pedido.amount_paid
-        facturas = 0.0
-        for factura in pedido.invoice_ids.filtered(lambda m: m.state == "posted"):
-            cobrado = factura.amount_total - factura.amount_residual
-            facturas += -cobrado if factura.move_type == "out_refund" else cobrado
-        return max(en_linea, facturas)
-
-    @staticmethod
     def _flujo_anticipo_de(pedido):
-        if not pedido or not pedido.prepayment_percent:
+        if not pedido or not pedido.x_anticipo_pct:
             return 0.0
-        return pedido._get_prepayment_required_amount()
+        return pedido.x_anticipo_monto
 
     def _compute_x_pagos(self):
         for project in self:
             pedido = project._flujo_pedido() if project.id else False
             project.x_anticipo_requerido = self._flujo_anticipo_de(pedido)
-            project.x_pagado = self._flujo_pagado_de(pedido)
             project.x_total_venta = pedido.amount_total if pedido else 0.0
 
     def _flujo_anticipo_cubierto(self):
+        """Sin anticipo, o Administración ya confirmó que llegó (se cobra fuera de Odoo)."""
         self.ensure_one()
-        pedido = self._flujo_pedido()
-        requerido = self._flujo_anticipo_de(pedido)
-        if not requerido:
-            return True
-        moneda = pedido.currency_id
-        return moneda.compare_amounts(self._flujo_pagado_de(pedido), requerido) >= 0
+        return not self._flujo_anticipo_de(self._flujo_pedido()) or bool(self.x_anticipo_confirmado_el)
 
     def _flujo_tarea(self, rol):
         self.ensure_one()
@@ -178,12 +158,11 @@ class ProjectProject(models.Model):
             if project.x_etapa_compra or project.is_template:
                 continue
             if project._flujo_anticipo_cubierto():
-                pedido = project._flujo_pedido()
-                motivo = "sin anticipo" if not project._flujo_anticipo_de(pedido) else "anticipo pagado"
-                project._flujo_liberar_compra(motivo)
+                project._flujo_liberar_compra("sin anticipo")
             else:
                 project.x_etapa_compra = "espera_pago"
-                project.message_post(body="Esperando el anticipo para liberar la compra de material.")
+                project.message_post(body="Esperando el anticipo. Cuando llegue, Administración da clic en "
+                                          "\"Anticipo recibido\" y se avisa a Logística.")
 
     def _flujo_liberar_compra(self, motivo):
         tipo = self.env.ref("mail.mail_activity_data_todo")
@@ -202,23 +181,17 @@ class ProjectProject(models.Model):
                 )
             project.message_post(body=Markup("🛒 Compra liberada: %s. Se avisó a Logística.") % motivo)
 
-    def action_liberar_compra(self):
-        """Administración libera la compra a mano (por ejemplo, pago en efectivo)."""
+    def action_anticipo_recibido(self):
+        """Administración confirma que ya llegó el anticipo (se cobra fuera de Odoo)."""
         for project in self:
             if project.x_etapa_compra != "espera_pago":
                 raise UserError("El proyecto %s no está esperando el anticipo." % project.name)
-        self._flujo_liberar_compra("liberada por %s" % self.env.user.name)
+        self.sudo().write({
+            "x_anticipo_confirmado_el": fields.Datetime.now(),
+            "x_anticipo_confirmado_por": self.env.user.id,
+        })
+        self._flujo_liberar_compra("anticipo recibido, confirmó %s" % self.env.user.name)
         return True
-
-    @api.model
-    def _cron_flujo_revisar_anticipos(self):
-        for project in self.sudo().search([("x_etapa_compra", "=", "espera_pago")]):
-            try:
-                with self.env.cr.savepoint():
-                    if project._flujo_anticipo_cubierto():
-                        project._flujo_liberar_compra("anticipo pagado")
-            except Exception:  # noqa: BLE001 - un proyecto con problemas no detiene a los demás
-                _logger.exception("proyecto_flujo: no se pudo revisar el anticipo de %s", project.display_name)
 
     def action_material_listo(self):
         """Logística ya compró y el técnico tiene el material: se le avisa."""

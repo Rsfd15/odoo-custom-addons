@@ -24,6 +24,14 @@ class SaleOrder(models.Model):
         tracking=True,
         help="Define el anticipo que se cobra en el portal y el término de pago de las facturas.",
     )
+    x_anticipo_pct = fields.Float(
+        string="% de anticipo",
+        compute="_compute_x_anticipo_pct",
+        store=True,
+        help="Lo pone la forma de pago: 50% en 50/50, 100% en contado y 0% en las demás.",
+    )
+    x_anticipo_monto = fields.Monetary(string="Anticipo", compute="_compute_x_anticipo_monto")
+    x_espera_anticipo = fields.Boolean(compute="_compute_x_espera_anticipo", string="Esperando anticipo")
     x_tipo_servicio = fields.Selection(
         TIPOS_SERVICIO,
         string="Tipo de servicio",
@@ -105,10 +113,38 @@ class SaleOrder(models.Model):
 
     @api.depends("company_id", "x_condicion_pago")
     def _compute_prepayment_percent(self):
+        """El anticipo no se cobra en el portal: el cliente solo firma y la
+        cotización se confirma. Administración confirma el anticipo a mano."""
         super()._compute_prepayment_percent()
         for order in self:
-            if order.x_condicion_pago in PREPAGO_POR_CONDICION:
-                order.prepayment_percent = PREPAGO_POR_CONDICION[order.x_condicion_pago]
+            order.prepayment_percent = 0.0
+
+    @api.depends("x_condicion_pago")
+    def _compute_x_anticipo_pct(self):
+        for order in self:
+            order.x_anticipo_pct = PREPAGO_POR_CONDICION.get(order.x_condicion_pago, 0.0)
+
+    @api.depends("x_anticipo_pct", "amount_total")
+    def _compute_x_anticipo_monto(self):
+        for order in self:
+            order.x_anticipo_monto = order.currency_id.round(order.amount_total * order.x_anticipo_pct) \
+                if order.currency_id else order.amount_total * order.x_anticipo_pct
+
+    def _compute_x_espera_anticipo(self):
+        Proyecto = self.env["project.project"].sudo()
+        for order in self:
+            order.x_espera_anticipo = bool(order.id) and bool(Proyecto.search_count([
+                ("reinvoiced_sale_order_id", "=", order.id), ("x_etapa_compra", "=", "espera_pago"),
+            ]))
+
+    def action_anticipo_recibido(self):
+        """Mismo botón que en el proyecto, para hacerlo desde la cotización."""
+        proyectos = self.env["project.project"].search([
+            ("reinvoiced_sale_order_id", "in", self.ids), ("x_etapa_compra", "=", "espera_pago"),
+        ])
+        if not proyectos:
+            raise UserError("Esta cotización no tiene proyectos esperando el anticipo.")
+        return proyectos.action_anticipo_recibido()
 
     @api.depends("partner_id", "x_condicion_pago")
     def _compute_payment_term_id(self):
@@ -327,11 +363,13 @@ class SaleOrder(models.Model):
         usuarios = grupo.sudo().all_user_ids.filtered(lambda u: u.active and not u.share)
         tipo = self.env.ref("proyecto_flujo.mail_act_cliente_acepto")
         for order in self:
-            if order.prepayment_percent > 0:
-                resumen = "Cliente aceptó: revisar anticipo"
-                nota = Markup("%s aceptó la cotización. Revisa el anticipo del %s%%.") % (
+            if order.x_anticipo_pct > 0:
+                resumen = "Cliente aceptó: confirmar anticipo"
+                nota = Markup("%s aceptó la cotización. Anticipo del %s%%: %s. "
+                              "Cuando les avisen que ya llegó, da clic en <b>Anticipo recibido</b>.") % (
                     order.partner_id.display_name,
-                    round(order.prepayment_percent * 100),
+                    round(order.x_anticipo_pct * 100),
+                    format_amount(order.env, order.x_anticipo_monto, order.currency_id),
                 )
             else:
                 resumen = "Cliente aceptó: asignar compra"
